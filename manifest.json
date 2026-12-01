@@ -1,0 +1,11 @@
+{
+    "display_name": "Dossier - full-screen character and persona editors, Library, card and persona versions",
+    "loading_order": 56,
+    "requires": [],
+    "optional": [],
+    "js": "index.js",
+    "css": "style.css",
+    "author": "kiwizilla",
+    "version": "2.7.1",
+    "homePage": ""
+}

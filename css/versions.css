@@ -1,0 +1,92 @@
+/* Character Workspace 2.0.0: the card versions styles, moved here from Yggdrasil 3.37.7 unchanged apart from this
+   block. With Yggdrasil on, its --lrt-* colours are used (html.lrt-on). Without it, they come from SillyTavern's
+   own theme colours, so the card versions still look right. */
+html:not(.lrt-on) :is(.lrt-lib, [class^="lrt-ver"], [class*=" lrt-ver"], #lrt-ver-editbar) {
+  --lrt-bg: var(--SmartThemeBlurTintColor, #16151c);
+  --lrt-surface: color-mix(in srgb, var(--SmartThemeBodyColor, #fff) 5%, var(--lrt-bg));
+  --lrt-surface-2: color-mix(in srgb, var(--SmartThemeBodyColor, #fff) 9%, var(--lrt-bg));
+  --lrt-surface-3: color-mix(in srgb, var(--SmartThemeBodyColor, #fff) 14%, var(--lrt-bg));
+  --lrt-line: color-mix(in srgb, var(--SmartThemeBodyColor, #fff) 12%, transparent);
+  --lrt-line-strong: color-mix(in srgb, var(--SmartThemeBodyColor, #fff) 24%, transparent);
+  --lrt-text: var(--SmartThemeBodyColor, #eee);
+  --lrt-muted: color-mix(in srgb, var(--lrt-text) 78%, transparent);
+  --lrt-faint: color-mix(in srgb, var(--lrt-text) 58%, transparent);
+  --lrt-accent: var(--SmartThemeQuoteColor, #e09a2b);
+  --lrt-accent-on: var(--lrt-bg);
+  --lrt-accent-ink: var(--lrt-accent);
+  --lrt-accent-soft: color-mix(in srgb, var(--lrt-accent) 14%, transparent);
+  --lrt-accent-line: color-mix(in srgb, var(--lrt-accent) 38%, transparent);
+  --lrt-radius: 12px; --lrt-radius-sm: 8px; --lrt-radius-lg: 16px;
+  --lrt-font-ui: var(--mainFontFamily, sans-serif); --lrt-font-head: var(--lrt-font-ui);
+  --lrt-control-h: 38px; --lrt-rail-space: 0px;
+}
+
+/* 3.29: card versions (src/features/versions.js): the version bar, the Versions window and the comparison.
+   Loaded once at start-up; small, and every rule ends in a class or id. */
+
+.lrt-ver-bar {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin: 8px 0 0; padding: 6px 8px 6px 10px;
+  border-radius: var(--lrt-radius-sm, 8px);
+  background: var(--lrt-surface-2, rgb(255 255 255 / .05)); border: 1px solid var(--lrt-line, rgb(255 255 255 / .12));
+  font-size: .9em;
+}
+.lrt-ver-bar > .fa-code-branch { color: var(--lrt-accent, var(--golden)); }
+.lrt-ver-pick {
+  flex: 1 1 140px; min-width: 0; margin: 0; padding: 4px 8px; height: auto;
+  border-radius: var(--lrt-radius-sm, 8px); font: inherit; font-weight: 600;
+}
+.lrt-ver-none { flex: 1; color: var(--lrt-muted, var(--SmartThemeEmColor)); }
+.lrt-ver-flag {
+  padding: 1px 7px; border-radius: 999px; font-size: .78em; font-weight: 600;
+  color: var(--lrt-accent-ink, #1a1a1a); background: var(--lrt-accent, var(--golden));
+}
+.lrt-ver-open {
+  margin: 0; padding: 4px 10px; cursor: pointer; font: inherit; font-size: .92em;
+  border-radius: var(--lrt-radius-sm, 8px); color: inherit;
+  background: transparent; border: 1px solid var(--lrt-line-strong, rgb(255 255 255 / .25));
+}
+.lrt-ver-open:hover { border-color: var(--lrt-accent, var(--golden)); }
+#lrt-ver-editbar { margin: 0 0 12px; }
+#lrt-ver-editbar > .lrt-ver-bar { margin: 0; }
+
+/* the Versions window */
+.lrt-ver { text-align: left; }
+.lrt-ver.is-busy { opacity: .6; pointer-events: none; }
+.lrt-ver > h3 { margin: 0 0 6px; }
+.lrt-ver-status { margin: 0 0 12px; opacity: .9; }
+.lrt-ver-status.is-dirty { padding: 6px 10px; border-radius: 8px; border-left: 3px solid var(--lrt-accent, var(--golden)); background: rgb(255 255 255 / .05); }
+.lrt-ver-new { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.lrt-ver-new > .menu_button { width: auto; margin: 0; padding: 6px 12px; }
+.lrt-ver-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.lrt-ver-item {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 10px 12px; border-radius: 10px;
+  border: 1px solid var(--lrt-line, rgb(255 255 255 / .12)); background: rgb(255 255 255 / .03);
+}
+.lrt-ver-item.is-active { border-color: var(--lrt-accent, var(--golden)); border-left-width: 3px; }
+.lrt-ver-main { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.lrt-ver-main > small { opacity: .7; }
+.lrt-ver-name { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.lrt-ver-pill { padding: 0 7px; border-radius: 999px; font-size: .75em; font-weight: 600; color: var(--lrt-accent-ink, #1a1a1a); background: var(--lrt-accent, var(--golden)); }
+.lrt-ver-tools { display: flex; gap: 6px; }
+.lrt-ver-tools > .menu_button { width: auto; min-width: 34px; margin: 0; padding: 5px 10px; }
+.lrt-ver-tools > .menu_button[disabled] { opacity: .35; pointer-events: none; }
+.lrt-ver-use { font-weight: 600; }
+.lrt-ver-alt { margin: 12px 0 0; }
+.lrt-ver-alt > .menu_button { width: auto; display: inline-flex; gap: 6px; padding: 6px 12px; }
+.lrt-ver-hint { margin: 12px 0 0; font-size: .82em; opacity: .65; }
+
+/* comparison */
+.lrt-ver-cmpwrap { text-align: left; }
+.lrt-ver-cmp { margin: 0 0 14px; }
+.lrt-ver-cmp > h4 { margin: 0 0 6px; }
+.lrt-ver-cmp-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.lrt-ver-cmp-cols small { display: block; margin-bottom: 4px; opacity: .7; }
+.lrt-ver-cmp-text {
+  white-space: pre-wrap; overflow-wrap: anywhere; font-size: .88em; line-height: 1.5;
+  max-height: 40vh; overflow: auto; padding: 8px 10px; border-radius: 8px; background: rgb(255 255 255 / .04);
+}
+.lrt-ver-cmp-text del { text-decoration: line-through; background: rgb(220 70 70 / .28); color: inherit; }
+.lrt-ver-cmp-text ins { text-decoration: none; background: rgb(70 190 110 / .28); color: inherit; }
+@media (max-width: 700px) { .lrt-ver-cmp-cols { grid-template-columns: 1fr; } }
