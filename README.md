@@ -2,7 +2,7 @@
 
 A SillyTavern extension that gives characters and personas their own full-screen editors, adds a card Library, and lets you keep named versions of character cards and personas.
 
-**Version:** 2.7.1 · **Author:** kiwizilla
+**Version:** 2.7.1 · **Author:** Keroborus
 
 > Dossier was called **Character Workspace** before 2.5.0. Its settings are still saved under `CharacterWorkspace`, so updating from an older version keeps everything.
 
