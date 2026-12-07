@@ -24,6 +24,7 @@ import { initLibrary, updateLibrary } from './lib/library.js';
 import { initVersions, updateVersionBar } from './lib/versions.js';
 import { adoptFromYggdrasil, libRaw, setLibRaw, ensureCss } from './lib/host.js';
 import { TAG_COLOURS, TAG_STYLES, applyTagClasses, colourStTags } from './lib/tagcolors.js';
+import { initNativeFilterChips } from './lib/filterchips.js';
 import { initPersonaGallery } from './lib/pgallery.js';
 import { initPersonaLibrary, openPersonaLibrary, refresh as refreshPersonas, updatePersonaLibrary } from './lib/plib.js';
 import { initPersonaEditor, openPersonaEditor, createPersona, isEditorOpen } from './lib/peditor.js';
@@ -1304,6 +1305,7 @@ jQuery(() => {
         addSettingsPanel();
         initVersions();
         initLibrary();
+        initNativeFilterChips();
         ensureCss('cwp-css', 'css/personas.css');
         initPersonaGallery();
         initPersonaEditor();
