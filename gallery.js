@@ -11,6 +11,8 @@
 //
 // Per card, in extension_settings.CharacterWorkspace.gallery[avatar]: { current, original, order } (file names).
 
+import { pictureChanged, keptOriginal, moveFocus } from './lib/focus.js';
+
 const IMAGE_FORMATS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp'];
 const AVATAR_SAFE = ['png', 'jpg', 'jpeg'];
 
@@ -53,6 +55,7 @@ export function pruneRecords() {
     return n;
 }
 export function moveRecord(oldAvatar, newAvatar) {
+    moveFocus('c', oldAvatar, newAvatar);
     const s = store();
     if (s[oldAvatar] && !s[newAvatar]) { s[newAvatar] = s[oldAvatar]; delete s[oldAvatar]; A.saveSettings(); }
 }
@@ -182,6 +185,7 @@ async function keepOriginal(ch) {
     const name = await uploadBlob(ch, png, { base: `original-${Date.now()}` });
     rec.original = name;
     rec.current = name;
+    keptOriginal('c', ch.avatar, name);
     saveOrder(ch, [name, ...(await listPictures(ch)).filter(f => f !== name)]);
 }
 
@@ -219,6 +223,7 @@ export function usePicture(ch, file, { beforeSave } = {}) {
         const rec = ensureRecord(ch.avatar);
         rec.current = file;
         A.saveSettings();
+        pictureChanged('c', ch.avatar, file);
         await bustPicture(ch);
     });
 }
@@ -263,6 +268,7 @@ export function settlePendingCrop(ch) {
     const rec = store()[ch.avatar];
     if (!rec?.pendingCrop) return false;
     rec.current = rec.pendingCrop;
+    pictureChanged('c', ch.avatar, rec.current, true);
     delete rec.pendingCrop;
     A.saveSettings();
     return true;

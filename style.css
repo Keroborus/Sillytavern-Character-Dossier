@@ -449,3 +449,26 @@ html:not(.lrt-port-chrome) .cw ::-webkit-scrollbar-track { background: transpare
     .lrt-lib-main > .cw-fbar { padding: 0 14px 8px; }
     .cw-fbar > :is(.cw-fchip, .cw-fclear) { min-height: 36px; }
 }
+
+/* ---------- 2.9.0: the avatar center window (lib/focus.js) ---------- */
+.cw-focus { display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.cw-focus h3 { margin: 0; }
+.cw-focus p { margin: 0; line-height: 1.45; }
+.cw-focus-hint { font-size: .9em; opacity: .8; }
+.cw-focus-main { display: flex; flex-wrap: wrap; gap: 18px; justify-content: center; align-items: flex-start; }
+.cw-focus-stage { position: relative; flex: none; max-width: 100%; line-height: 0; cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; border-radius: 10px; overflow: hidden; }
+.cw-focus-img { display: block; max-width: 100%; max-height: 52vh; width: auto; height: auto; pointer-events: none; }
+.cw-focus-dot { position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px; box-sizing: border-box; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px rgb(0 0 0 / .75), inset 0 0 0 2px rgb(0 0 0 / .55); }
+.cw-focus-dot::after { content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px rgb(0 0 0 / .75); }
+.cw-focus-dot:focus-visible { outline: 3px solid var(--lrt-accent, var(--SmartThemeQuoteColor, #e09a2b)); outline-offset: 2px; }
+.cw-focus-side { display: flex; flex-direction: column; gap: 14px; flex: 0 1 260px; min-width: 220px; }
+.cw-focus-prev { display: flex; gap: 14px; align-items: center; }
+.cw-focus-prev img { display: block; width: 72px; height: 72px; object-fit: cover; }
+.cw-focus-prev .is-round { border-radius: 50%; }
+.cw-focus-prev .is-square { border-radius: 10px; }
+.cw-focus-prev .is-tall { width: 64px; height: 96px; border-radius: 10px; }
+.cw-focus-zoom { display: flex; flex-direction: column; gap: 4px; }
+.cw-focus-zoom input { width: 100%; }
+.cw-focus-note.is-off { visibility: hidden; }
+.cw-focus-note { box-sizing: border-box; min-height: 5.6em; font-size: .88em; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--lrt-line-strong, var(--SmartThemeBorderColor, #555)); }
+@media (max-width: 760px) { .cw-focus-img { max-height: 40vh; } .cw-focus-side { flex: 1 1 100%; } .cw-focus-prev { justify-content: center; } }

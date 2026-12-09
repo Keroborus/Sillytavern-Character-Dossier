@@ -24,6 +24,7 @@ import { initLibrary, updateLibrary } from './lib/library.js';
 import { initVersions, updateVersionBar } from './lib/versions.js';
 import { adoptFromYggdrasil, libRaw, setLibRaw, ensureCss } from './lib/host.js';
 import { TAG_COLOURS, TAG_STYLES, applyTagClasses, colourStTags } from './lib/tagcolors.js';
+import { editFocus, paint as paintFocus } from './lib/focus.js';
 import { initNativeFilterChips } from './lib/filterchips.js';
 import { initPersonaGallery } from './lib/pgallery.js';
 import { initPersonaLibrary, openPersonaLibrary, refresh as refreshPersonas, updatePersonaLibrary } from './lib/plib.js';
@@ -276,6 +277,7 @@ function shellHtml() {
             <div class="cw-gal-tools">
               <button type="button" class="cw-btn cw-primary" data-act="gal-add">${icon('fa-plus')}<span>Add pictures</span></button>
               <button type="button" class="cw-btn" data-act="picture-upload">${icon('fa-crop-simple')}<span>Upload and crop</span></button>
+              <button type="button" class="cw-btn" data-act="pic-center" title="Mark what the avatar is centered on">${icon('fa-crosshairs')}<span>Avatar center</span></button>
               <input type="file" class="cw-gal-file" accept="image/*" multiple hidden>
               <small class="cw-gal-folder"></small>
             </div>
@@ -785,6 +787,7 @@ function moreMenu(anchor) {
     openMenu(anchor, [
         { label: 'Pictures', icon: 'fa-images', run: () => showSection('pictures') },
         { label: 'Upload and crop a new picture', icon: 'fa-crop-simple', run: () => pickPicture() },
+        { label: 'Avatar center…', icon: 'fa-crosshairs', run: () => markCenter() },
         { label: 'Rename', icon: 'fa-user-pen', run: () => stMore('renameCharButton') },
         { label: 'Link lorebooks', icon: 'fa-earth-americas', run: () => stMore('set_character_world') },
         { label: 'Import card lore', icon: 'fa-file-import', run: () => stMore('import_character_info') },
@@ -907,6 +910,12 @@ async function addFiles(files) {
     return galleryJob(`Adding ${list.length} picture${list.length === 1 ? '' : 's'}…`, () => addPictures(ch, list));
 }
 
+/** 2.9.0: mark what the avatar is centered on (the picture in use). */
+async function markCenter() {
+    const ch = cur(); if (!ch) return;
+    try { if (await editFocus('c', ch.avatar, { file: recordFor(ch.avatar).current })) toastr.success('Avatar center saved', 'Pictures'); }
+    catch (e) { console.error(LOG, e); toastr.error(String(e?.message || e), 'Pictures'); }
+}
 function galleryMenu(anchor, file) {
     const ch = cur(); if (!ch) return;
     const order = cachedPictures(ch.avatar) ?? [];
@@ -915,6 +924,7 @@ function galleryMenu(anchor, file) {
     const items = [];
     if (rec.current !== file) items.push({ label: 'Use as the picture', icon: 'fa-check', run: () => useGalleryPicture(file) });
     items.push({ label: 'Crop and use…', icon: 'fa-crop-simple', run: () => galleryJob('Opening the crop…', () => cropAndUse(ch, file, { beforeSave: flushPendingSave })) });
+    if (rec.current === file) items.push({ label: 'Avatar center…', icon: 'fa-crosshairs', run: () => markCenter() });
     items.push({ label: 'View larger', icon: 'fa-magnifying-glass-plus', run: () => viewPicture(file) });
     if (i > 0) items.push({ label: 'Move earlier', icon: 'fa-arrow-left', run: () => { movePicture(ch, file, -1); renderGallery(); } });
     if (i >= 0 && i < order.length - 1) items.push({ label: 'Move later', icon: 'fa-arrow-right', run: () => { movePicture(ch, file, 1); renderGallery(); } });
@@ -1071,6 +1081,7 @@ async function act(name, btn) {
         case 'picture-upload': return pickPicture();
         case 'pictures': if (S.mode === 'create') return pickPicture(); return showSection('pictures');
         case 'pic-prev': case 'pic-next': return stepPicture(name === 'pic-next' ? 1 : -1);
+        case 'pic-center': return markCenter();
         case 'gal-add': q('.cw-gal-file')?.click(); return;
         case 'gal-use': return useGalleryPicture(btn.dataset.file);
         case 'gal-view': return viewPicture(btn.dataset.file);
@@ -1302,6 +1313,7 @@ jQuery(() => {
         applyTagClasses();
         initGallery({ ctx, settings: () => settings, saveSettings });
         pruneRecords();
+        try { paintFocus(); } catch (e) { console.warn(LOG, 'avatar centers', e); }
         addSettingsPanel();
         initVersions();
         initLibrary();
