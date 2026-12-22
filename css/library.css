@@ -27,10 +27,11 @@ html:not(.lrt-on) :is(.lrt-lib, [class^="lrt-ver"], [class*=" lrt-ver"], #lrt-ve
 
 .lrt-lib {
   position: fixed;
-  top: var(--topBarBlockSize, 0px);
+  /* 2.9.1: --cw-lib-t / --cw-lib-b are the room kept for Yggdrasil's menu (see the end of this file) */
+  top: var(--cw-lib-t, var(--topBarBlockSize, 0px));
   /* an explicit height, not bottom: 0: on phones SillyTavern puts a transform on <html>, which then
      becomes what "fixed" is measured against, and <html> is 0px tall there */
-  height: calc(100dvh - var(--topBarBlockSize, 0px));
+  height: calc(100dvh - var(--cw-lib-t, var(--topBarBlockSize, 0px)) - var(--cw-lib-b, 0px));
   left: var(--lrt-rail-space, 0px);
   right: 0;
   z-index: 40;                     /* over the chat column (30), under SillyTavern's menus (3000+) */
@@ -366,3 +367,27 @@ button.lrt-lib-tag.lrt-lib-addtag:hover, button.lrt-lib-tag.lrt-lib-addtag:focus
 .lrt-lib-tagbox { display: inline-flex; }
 .lrt-lib-tagbox > .lrt-lib-taginput { width: 11em; max-width: 100%; margin: 0; padding: 2px 10px; min-height: 0; height: auto; font-size: .78em; line-height: 1.5; border-radius: 999px; color: var(--lrt-text); background: color-mix(in srgb, var(--lrt-surface) 85%, transparent); border: 1px solid var(--lrt-accent-line, var(--lrt-accent)); outline: none; }
 .lrt-lib-dpanel .lrt-lib-tagbox > .lrt-lib-taginput { font-size: .85em; }
+
+/* ---------- 2.9.1: room for Yggdrasil's menu, wherever it sits ----------
+   The rail on the left or right already set --lrt-rail-space. Here: the rail on the top or bottom, a rail
+   brought out with its tab, and the one-button menu in every position. The Personas overlay (.is-overlay)
+   covers the whole screen on purpose and keeps its own edges. */
+@media (min-width: 1001px) {
+  /* the rail is out: always on (not hidden with the shortcut), or "show with the tab" and brought out */
+  html.lrt-on.lrt-menu-rail.lrt-rail-top:is(.lrt-rail-always:not(.lrt-rail-flip), .lrt-rail-toggle.lrt-rail-flip) .lrt-lib:not(.is-overlay) { --cw-lib-t: var(--lrt-rail-h, 56px); }
+  html.lrt-on.lrt-menu-rail.lrt-rail-bottom:is(.lrt-rail-always:not(.lrt-rail-flip), .lrt-rail-toggle.lrt-rail-flip) .lrt-lib:not(.is-overlay) { --cw-lib-t: 0px; --cw-lib-b: var(--lrt-rail-h, 56px); }
+  html.lrt-on.lrt-menu-rail.lrt-rail-toggle.lrt-rail-flip:not(.lrt-rail-h, .lrt-rail-right) .lrt-lib:not(.is-overlay) { left: var(--lrt-rail-w, 60px); }
+  html.lrt-on.lrt-menu-rail.lrt-rail-toggle.lrt-rail-flip.lrt-rail-right .lrt-lib:not(.is-overlay) { right: var(--lrt-rail-w, 60px); }
+  /* the one-button menu at the top: a strip for it, as on phones */
+  html.lrt-on.lrt-menu-button:is(.lrt-mbtn-tr, .lrt-mbtn-tl, .lrt-mbtn-tc) .lrt-lib:not(.is-overlay) { --cw-lib-t: 60px; }
+}
+/* the one-button menu at the bottom: the button drops into a strip below the page (it sits above the
+   message box in a chat, and there is no message box here) */
+html.lrt-on.lrt-lib-open.lrt-menu-button:not(.lrt-mbtn-docked):is(.lrt-mbtn-br, .lrt-mbtn-bl, .lrt-mbtn-bc) { --lrt-mb-low: calc(8px + env(safe-area-inset-bottom, 0px)); }
+html.lrt-on.lrt-menu-button:not(.lrt-mbtn-docked):is(.lrt-mbtn-br, .lrt-mbtn-bl, .lrt-mbtn-bc) .lrt-lib:not(.is-overlay) { --cw-lib-b: calc(60px + env(safe-area-inset-bottom, 0px)); }
+/* halfway down a side: a column for it */
+html.lrt-on.lrt-menu-button:not(.lrt-mbtn-docked).lrt-mbtn-mr .lrt-lib:not(.is-overlay) { right: calc(var(--lrt-mbtn-right, 30px) + 52px); }
+html.lrt-on.lrt-menu-button:not(.lrt-mbtn-docked).lrt-mbtn-ml .lrt-lib:not(.is-overlay) { left: 68px; }
+/* phones, the button in the chat bar: the chat bar stays in sight above the page (library.js measures it) */
+html.lrt-on.lrt-lib-open.lrt-mbtn-docked #sheld > #extensionTopBar { visibility: visible; }
+html.lrt-on.lrt-mbtn-docked .lrt-lib:not(.is-overlay) { --cw-lib-t: var(--cw-lib-bar, var(--topBarBlockSize, 0px)); }

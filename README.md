@@ -27,16 +27,18 @@ A SillyTavern extension that gives characters and personas their own full-screen
 - Optional: each chat remembers its version and switches the card back to it when you open the chat.
 
 ### Personas
-- **Personas page:** one card per persona, plus a card for each incarnation. Search covers every identity's name.
+- **Personas page:** one card per persona. Search covers every name its versions use.
 - **Persona editor** with Details, Edit, Preview and Gallery tabs:
   - The description is split into sections and fields. Drag fields within their section, and reorder sections.
   - Text boxes grow to fit their text. Every field has a button that opens a bigger editor.
   - Save (Ctrl+S) writes the persona and checks that the save went through.
   - Also: rename, tags, lorebook, duplicate, delete, find, and a warning before you leave with unsaved changes.
 - **Versions:** different text for the same persona (description, sections, title, position, depth, role, lorebook). The name and picture stay the same.
-- **Incarnations:** another identity of the same persona, with its own name, picture, gallery and versions. Useful for a character who starts as one person and turns out to be someone else.
-- **Galleries** for each persona and incarnation. Change the persona's picture from the gallery, and the original is kept.
-- **Quick persona picker** on the message bar. It lists personas, incarnations and their versions, with search and keyboard controls (Enter, arrow keys, Esc).
+- **A version's own name and picture** (Versions → Name and picture). While that version is in use, the persona goes by that name and wears that picture. Useful for a character who starts as one person and turns out to be someone else. (Incarnations from before 3.0.0 became versions like this.)
+- **Sections library** (wand menu or `/sections`): sections saved on their own and edited outside any persona. Copy one into a persona with **From the library…**, or save a persona's section there from its ⋯ menu. Copies are separate.
+- **Muse:** if the Muse extension is installed, its button in the persona editor and the Sections library opens the writing assistant on what you're working on.
+- **Galleries** for each persona. Change the persona's picture from the gallery, and the original is kept. A picture can also be used only in the version in use.
+- **Quick persona picker** on the message bar. It lists personas and their versions, with search and keyboard controls (Enter, arrow keys, Esc).
 - Chats remember which persona version they used.
 
 ### Moving over from Persona Library
@@ -105,7 +107,8 @@ Under **Extensions → Dossier**:
 
 - Settings, persona sections and versions: `extension_settings.CharacterWorkspace` in SillyTavern's `settings.json`.
 - Backup copy of persona data: `user/files/cw-personas.json`. Dossier restores it at start-up if it's newer than settings, which protects you from an old browser tab saving over newer changes.
-- Persona galleries: `user/images/persona-<avatar>` (with `-<incarnation>` for incarnations).
+- Persona galleries: `user/images/persona-<avatar>`.
+- Sections library: `user/files/cw-sections.json`.
 
 ## Tips
 

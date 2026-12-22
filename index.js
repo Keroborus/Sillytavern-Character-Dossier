@@ -1,6 +1,6 @@
 // Dossier (was Character Workspace; renamed in 2.5.0, 2.5.0 also adds the Lore Sets link) 2.2.0 (with the Library and card versions, moved here from Yggdrasil): a full-screen editor for the character card (design D, "Sections").
 // 2.2.0: personas too: the Library's Personas page (lib/plib.js), a full-screen persona editor (lib/peditor.js) with
-// sections, versions and incarnations (lib/pdata.js, lib/pversions.js), galleries (lib/pgallery.js) and the import from
+// sections and versions (lib/pdata.js, lib/pversions.js; 3.0.0: incarnations folded into versions), galleries (lib/pgallery.js) and the import from
 // Persona Library (lib/pimport.js).
 //
 // How it works: while the workspace is open, SillyTavern's own <form id="form_create"> is moved into it and
@@ -26,9 +26,10 @@ import { adoptFromYggdrasil, libRaw, setLibRaw, ensureCss } from './lib/host.js'
 import { TAG_COLOURS, TAG_STYLES, applyTagClasses, colourStTags } from './lib/tagcolors.js';
 import { editFocus, paint as paintFocus } from './lib/focus.js';
 import { initNativeFilterChips } from './lib/filterchips.js';
-import { initPersonaGallery } from './lib/pgallery.js';
+import { initPersonaGallery, foldOldIncarnations } from './lib/pgallery.js';
 import { initPersonaLibrary, openPersonaLibrary, refresh as refreshPersonas, updatePersonaLibrary } from './lib/plib.js';
-import { initPersonaEditor, openPersonaEditor, createPersona, isEditorOpen } from './lib/peditor.js';
+import { initPersonaEditor, openPersonaEditor, openPersonaEditorWith, createPersona, createPersonaFrom, isEditorOpen } from './lib/peditor.js';
+import { loadLibrary, openSectionLibrary, isLibraryOpen, libSections, saveToLibrary, librarySection, updateLibrarySection, pickFromLibrary, pickPersona, libAttach } from './lib/seclib.js';
 import { autoImport, importPersonaLibraryAgain, openReview, reviewCount } from './lib/pimport.js';
 import { migrateReviewDone, archivePersonaLibrary } from './lib/slim.js';
 import { restoreFromMirror, findPersonaByName } from './lib/pdata.js';
@@ -190,7 +191,7 @@ function addSettingsPanel() {
           <small>Hold Alt while clicking to get SillyTavern's own panel. The editor is also in the wand menu, on a button in SillyTavern's panel, and as <code>/charedit</code>. Yggdrasil keeps "Character drawer as cards", "Character panels restyled" and the favourite mark (Customize → Library).</small>
           <h4>Personas</h4>
           ${check('cw-personabutton', settings.personaButton !== false, 'The Persona Management button (top bar) opens the Personas page (Alt-click for SillyTavern\'s own)')}
-          ${check('cw-quickpersona', settings.quickPersona !== false, 'Quick persona picker on the message bar (personas, incarnations and their versions)')}
+          ${check('cw-quickpersona', settings.quickPersona !== false, 'Quick persona picker on the message bar (personas and their versions)')}
           <small>Also in the wand menu, on the Library's Characters | Personas switch, as <code>/personas</code> and <code>/personaedit</code> (the persona in use, or one by name). Persona versions follow chats when "Chats follow their version" is on.</small>
           <div class="cw-set-row">
             <button type="button" class="menu_button" id="cw-p-open"><i class="fa-solid fa-users-rectangle"></i> Personas</button>
@@ -1255,6 +1256,15 @@ function hookEntryPoints() {
         it.addEventListener('click', () => openWorkspace());
         menu.append(it);
     }
+    if (menu && !$id('cwsl_menu_item')) {
+        const it = document.createElement('div');
+        it.id = 'cwsl_menu_item';
+        it.className = 'list-group-item flex-container flexGap5 interactable';
+        it.tabIndex = 0;
+        it.innerHTML = '<div class="fa-solid fa-box-archive extensionsMenuExtensionButton"></div><span>Sections library</span>';
+        it.addEventListener('click', () => openSectionLibrary());
+        menu.append(it);
+    }
     if (menu && !$id('cwp_menu_item')) {
         const it = document.createElement('div');
         it.id = 'cwp_menu_item';
@@ -1267,7 +1277,7 @@ function hookEntryPoints() {
 
     // 5. keys while open
     document.addEventListener('keydown', ev => {
-        if (!S.open || isEditorOpen()) return;
+        if (!S.open || isEditorOpen() || isLibraryOpen() || document.querySelector('.muse-panel')?.contains(ev.target)) return;
         if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 's') { ev.preventDefault(); saveNow(); return; }
         if (ev.key === 'Escape') {
             if (menuEl) { closeMenu(); ev.stopPropagation(); return; }
@@ -1287,6 +1297,11 @@ function registerSlashCommand() {
         name: 'charedit',
         callback: async (_a, value) => { await openWorkspace(String(value ?? '').trim() || undefined); return ''; },
         helpString: 'Open the current character in Dossier. Optionally name a section: desc, greet, persona, examples, note, prompts, info.',
+    }));
+    SlashCommandParser.addCommandObject(SlashCommand.fromProps({
+        name: 'sections',
+        callback: async () => { openSectionLibrary(); return ''; },
+        helpString: 'Open the Sections library (Dossier): sections you can reuse in any persona.',
     }));
     SlashCommandParser.addCommandObject(SlashCommand.fromProps({
         name: 'personas',
@@ -1328,6 +1343,10 @@ jQuery(() => {
             try {
                 const n = await restoreFromMirror();
                 if (n) toastr.info(`Persona versions and sections for ${n} persona${n > 1 ? 's' : ''} were put back from the backup (an older tab had saved over them).`, 'Personas', { timeOut: 9000 });
+                loadLibrary().catch(e => console.warn(LOG, 'Sections library', e));
+                // 3.0.0: incarnations become versions with a name and picture of their own
+                try { const f = await foldOldIncarnations(); if (f) toastr.info(`Incarnations are now versions: ${f} persona${f > 1 ? 's were' : ' was'} changed. Versions can carry their own name and picture (Versions → Name and picture).`, 'Personas', { timeOut: 12000 }); }
+                catch (e) { console.error(LOG, 'folding incarnations', e); toastr.warning('Folding incarnations into versions didn\'t finish; it will try again next time.', 'Personas'); }
                 const r = autoImport();
                 if (r) toastr.info(`Brought over from Persona Library: ${r.sections} persona${r.sections === 1 ? '' : 's'} with sections, ${r.galleries} galler${r.galleries === 1 ? 'y' : 'ies'}${r.templates ? ', your section templates' : ''}.${reviewCount() ? ` ${reviewCount()} alternate descriptions are waiting for review: click here to look at them.` : ''}`, 'Personas', { timeOut: 20000, onclick: () => openReview() });
                 refreshPersonas(); updatePersonaLibrary();
@@ -1348,7 +1367,11 @@ jQuery(() => {
             setTimeout(() => { S.chid = ctx().characterId; refreshAll(); loadGallery({ fresh: true }); }, 300);
         });
         window.CharacterWorkspace = { open: openWorkspace, create: createCharacter, close: closeWorkspace, isOpen, save: saveNow, updateLibrary, updateVersionBar,
-            openPersonas: openPersonaLibrary, editPersona: openPersonaEditor, createPersona, refreshPersonas, reviewPersonaBlocks: openReview };
+            openPersonas: openPersonaLibrary, editPersona: openPersonaEditor, createPersona, refreshPersonas, reviewPersonaBlocks: openReview,
+            // 3.0.0: for Muse (and anything else): personas with sections, and the Sections library
+            openPersonaWith: openPersonaEditorWith, createPersonaFrom, pickPersona,
+            sections: { list: () => libSections(), save: saveToLibrary, get: librarySection, update: updateLibrarySection, open: openSectionLibrary, pick: pickFromLibrary, attach: libAttach } };
+        document.documentElement.classList.add('cw-dossier-on');
         console.log(LOG, 'ready');
     } catch (e) {
         console.error(LOG, 'failed to start', e);
