@@ -20,14 +20,16 @@ import {
     initGallery, listPictures, cachedPictures, recordFor, moveRecord, folderFor, imageUrl, addPictures,
     usePicture, cropAndUse, settlePendingCrop, deletePicture, movePicture, neighbour, pruneRecords,
 } from './gallery.js';
-import { initLibrary, updateLibrary } from './lib/library.js';
+import { initLibrary, updateLibrary, openLibraryOverlay, closeLibrary, isLibraryOverlay } from './lib/library.js';
+import { openQuickEdit } from './lib/quickedit.js';
+import { openFind } from './lib/cardsearch.js';
 import { initVersions, updateVersionBar } from './lib/versions.js';
 import { adoptFromYggdrasil, libRaw, setLibRaw, ensureCss } from './lib/host.js';
 import { TAG_COLOURS, TAG_STYLES, applyTagClasses, colourStTags } from './lib/tagcolors.js';
 import { editFocus, paint as paintFocus } from './lib/focus.js';
 import { initNativeFilterChips } from './lib/filterchips.js';
 import { initPersonaGallery, foldOldIncarnations } from './lib/pgallery.js';
-import { initPersonaLibrary, openPersonaLibrary, refresh as refreshPersonas, updatePersonaLibrary } from './lib/plib.js';
+import { initPersonaLibrary, openPersonaLibrary, refresh as refreshPersonas, updatePersonaLibrary, close as closePersonaPage, isOpen as personaPageOpen } from './lib/plib.js';
 import { initPersonaEditor, openPersonaEditor, openPersonaEditorWith, createPersona, createPersonaFrom, isEditorOpen } from './lib/peditor.js';
 import { loadLibrary, openSectionLibrary, isLibraryOpen, libSections, saveToLibrary, librarySection, updateLibrarySection, pickFromLibrary, pickPersona, libAttach } from './lib/seclib.js';
 import { autoImport, importPersonaLibraryAgain, openReview, reviewCount } from './lib/pimport.js';
@@ -38,7 +40,7 @@ import { initPicker, setPickerApis, mountButton as mountPersonaPicker } from './
 const MODULE = 'CharacterWorkspace';
 const LOG = '[Dossier]';
 const ctx = () => SillyTavern.getContext();
-const DEFAULTS = { takeover: true, topButton: true, personaButton: true, quickPersona: true, section: 'desc', gallery: {} };
+const DEFAULTS = { takeover: true, topButton: true, libButton: true, personaButton: true, quickPersona: true, section: 'desc', gallery: {} };
 let settings = { ...DEFAULTS };
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -188,6 +190,7 @@ function addSettingsPanel() {
           <h4>Editor</h4>
           ${check('cw-takeover', settings.takeover, 'Open the editor instead of SillyTavern\'s character panel')}
           ${check('cw-topbutton', settings.topButton, 'The Character Management button (top bar) opens the editor, or the Library when no character is chosen')}
+          ${check('cw-libbutton', settings.libButton !== false, 'A Library button in the top bar opens the Library over your chat (browse, quick edit, Find characters)')}
           <small>Hold Alt while clicking to get SillyTavern's own panel. The editor is also in the wand menu, on a button in SillyTavern's panel, and as <code>/charedit</code>. Yggdrasil keeps "Character drawer as cards", "Character panels restyled" and the favourite mark (Customize → Library).</small>
           <h4>Personas</h4>
           ${check('cw-personabutton', settings.personaButton !== false, 'The Persona Management button (top bar) opens the Personas page (Alt-click for SillyTavern\'s own)')}
@@ -211,6 +214,7 @@ function addSettingsPanel() {
     div.querySelector('#cw-lib-follow').addEventListener('change', e => libSet({ followChat: e.target.checked }));
     div.querySelector('#cw-takeover').addEventListener('change', e => { settings.takeover = e.target.checked; saveSettings(); });
     div.querySelector('#cw-topbutton').addEventListener('change', e => { settings.topButton = e.target.checked; saveSettings(); });
+    div.querySelector('#cw-libbutton').addEventListener('change', e => { settings.libButton = e.target.checked; saveSettings(); placeLibButton(); });
     div.querySelector('#cw-personabutton').addEventListener('change', e => { settings.personaButton = e.target.checked; saveSettings(); });
     div.querySelector('#cw-quickpersona').addEventListener('change', e => { settings.quickPersona = e.target.checked; saveSettings(); mountPersonaPicker(); });
     const reviewN = () => { const n = reviewCount(); div.querySelector('#cw-p-review-n').textContent = n ? `(${n})` : ''; };
@@ -1206,9 +1210,22 @@ function hookEntryPoints() {
         if ($id('right-nav-panel')?.classList.contains('openDrawer')) return;   // let it close the drawer
         const c = ctx();
         if (c.groupId) return;
-        if (c.characterId === undefined || !c.characters[c.characterId]) {
+        const noChar = c.characterId === undefined || !c.characters[c.characterId];
+        // 3.1.0: the Personas page (over the Library, or in its place) gives way to the characters. Before, it has
+        // the Library's class too, so the button only focused the persona search and seemed to do nothing.
+        if (noChar && (personaPageOpen() || libRaw().kind === 'personas')) {
+            ev.preventDefault();
+            ev.stopImmediatePropagation();
+            if (libRaw().kind === 'personas') setLibRaw({ kind: 'chars' });
+            closePersonaPage();
+            updateLibrary({ rebuild: true });
+            setTimeout(() => document.querySelector('#lrt-lib [data-lib="q"]')?.focus(), 300);
+            return;
+        }
+        if (personaPageOpen()) closePersonaPage();   // from a chat: the persona overlay shouldn't sit over the editor
+        if (noChar) {
             // 2.0.0: no character chosen: the Library, if it's showing (it is whenever no chat is open)
-            const lib = document.querySelector('.lrt-lib');
+            const lib = document.getElementById('lrt-lib');
             if (!lib) return;
             ev.preventDefault();
             ev.stopImmediatePropagation();
@@ -1265,6 +1282,26 @@ function hookEntryPoints() {
         it.addEventListener('click', () => openSectionLibrary());
         menu.append(it);
     }
+    // 3.3.0: the Library over a chat, and Find characters
+    if (menu && !$id('cwlib_menu_item')) {
+        const it = document.createElement('div');
+        it.id = 'cwlib_menu_item';
+        it.className = 'list-group-item flex-container flexGap5 interactable';
+        it.tabIndex = 0;
+        it.innerHTML = '<div class="fa-solid fa-book-bookmark extensionsMenuExtensionButton"></div><span>Library</span>';
+        it.addEventListener('click', () => openLibraryOverlay());
+        menu.append(it);
+    }
+    if (menu && !$id('cwfind_menu_item')) {
+        const it = document.createElement('div');
+        it.id = 'cwfind_menu_item';
+        it.className = 'list-group-item flex-container flexGap5 interactable';
+        it.tabIndex = 0;
+        it.innerHTML = '<div class="fa-solid fa-cloud-arrow-down extensionsMenuExtensionButton"></div><span>Find characters</span>';
+        it.addEventListener('click', () => openFind());
+        menu.append(it);
+    }
+    placeLibButton();
     if (menu && !$id('cwp_menu_item')) {
         const it = document.createElement('div');
         it.id = 'cwp_menu_item';
@@ -1290,6 +1327,21 @@ function hookEntryPoints() {
     }, true);
 }
 
+/** 3.3.0: a Library button in SillyTavern's top bar, next to Character Management (setting: libButton). */
+function placeLibButton() {
+    const have = $id('cw-lib-top');
+    if (settings.libButton === false) { have?.remove(); return; }
+    if (have) return;
+    const after = $id('rightNavHolder');
+    if (!after) return;
+    const b = document.createElement('div');
+    b.id = 'cw-lib-top'; b.className = 'drawer';
+    b.innerHTML = '<div class="drawer-toggle"><div class="drawer-icon fa-solid fa-book-bookmark fa-fw closedIcon interactable" title="Library: browse and edit cards without leaving your chat" tabindex="0" role="button" aria-label="Library"></div></div>';
+    b.addEventListener('click', () => (isLibraryOverlay() ? closeLibrary() : openLibraryOverlay()));
+    b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); b.click(); } });
+    after.after(b);
+}
+
 function registerSlashCommand() {
     const { SlashCommandParser, SlashCommand } = ctx();
     if (!SlashCommandParser || !SlashCommand) return;
@@ -1297,6 +1349,16 @@ function registerSlashCommand() {
         name: 'charedit',
         callback: async (_a, value) => { await openWorkspace(String(value ?? '').trim() || undefined); return ''; },
         helpString: 'Open the current character in Dossier. Optionally name a section: desc, greet, persona, examples, note, prompts, info.',
+    }));
+    SlashCommandParser.addCommandObject(SlashCommand.fromProps({
+        name: 'library',
+        callback: async () => { openLibraryOverlay(); return ''; },
+        helpString: 'Open the Library (Dossier) over your chat: browse cards, edit them without opening their chat, find new ones.',
+    }));
+    SlashCommandParser.addCommandObject(SlashCommand.fromProps({
+        name: 'findcards',
+        callback: async (_a, value) => { await openFind(); const v = String(value ?? '').trim(); if (v) { const q = document.querySelector('#cw-find .cwf-q'); if (q) { q.value = v; q.form?.requestSubmit(); } } return ''; },
+        helpString: 'Find characters (Dossier): search card sites and import. Anything after it is searched.',
     }));
     SlashCommandParser.addCommandObject(SlashCommand.fromProps({
         name: 'sections',
@@ -1367,6 +1429,7 @@ jQuery(() => {
             setTimeout(() => { S.chid = ctx().characterId; refreshAll(); loadGallery({ fresh: true }); }, 300);
         });
         window.CharacterWorkspace = { open: openWorkspace, create: createCharacter, close: closeWorkspace, isOpen, save: saveNow, updateLibrary, updateVersionBar,
+            openLibrary: openLibraryOverlay, closeLibrary, quickEdit: openQuickEdit, findCharacters: openFind,
             openPersonas: openPersonaLibrary, editPersona: openPersonaEditor, createPersona, refreshPersonas, reviewPersonaBlocks: openReview,
             // 3.0.0: for Muse (and anything else): personas with sections, and the Sections library
             openPersonaWith: openPersonaEditorWith, createPersonaFrom, pickPersona,

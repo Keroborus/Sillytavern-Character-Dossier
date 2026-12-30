@@ -2,7 +2,7 @@
 
 A SillyTavern extension that gives characters and personas their own full-screen editors, adds a card Library, and lets you keep named versions of character cards and personas.
 
-**Version:** 2.7.1 · **Author:** Keroborus
+**Version:** 3.3.0 · **Author:** Keroborus
 
 > Dossier was called **Character Workspace** before 2.5.0. Its settings are still saved under `CharacterWorkspace`, so updating from an older version keeps everything.
 
@@ -21,6 +21,25 @@ A SillyTavern extension that gives characters and personas their own full-screen
 - Character details either in a side column or in a wide panel over the cards.
 - Tag colours from SillyTavern's tag manager, or picked automatically from each tag's name, in several styles.
 - A **Characters | Personas** switch at the top.
+- **Duplicates** view: look-alike cards found by their description and first message (so renamed copies are found too), sorted into:
+  - **Exact copies**: both the same; usually a card imported twice.
+  - **Edited copies**: one part the same and the other rewritten or added to (one text containing the other counts).
+  - **Same character, different first message** and **Same first message, different description**: may be on purpose.
+  - Each group shows when each card was made and last chatted, how big its chats are, tokens, extra greetings and lorebook, and marks the one chatted most recently.
+  - **Compare** shows two cards side by side with the words only one has marked. **Keep one…** deletes the others (SillyTavern asks once more) and can give the kept card their tags. **Not duplicates** stops showing a group; "Show them again" at the bottom brings them back.
+
+### While you're in a chat (3.3)
+- **Library over your chat:** the book button in the top bar (next to Character Management; can be turned off in settings), the wand menu's **Library**, or `/library`. Browse, search, open details, Find characters. **Open chat** is the only thing that leaves your chat; the back arrow or Esc returns to it.
+- **Quick edit:** a card's **Edit** button (here and on the Library page) edits it without opening its chat: description, greetings (add and delete alternates), personality, scenario, examples, character's note, prompts, creator's notes, creator, version and tags. Save with the button or Ctrl+S; closing asks about unsaved changes. Name, picture, versions and lorebook links stay in the full editor ("Full editor" opens it, which opens the chat). The character whose chat is open always goes to the full editor.
+- **Find characters** from anywhere: the wand menu or `/findcards [search]`.
+
+### Find characters (3.2)
+The Library's cloud button (Alt+click for SillyTavern's own link box) opens a full page:
+- **Search sites:** Chub, CharacterTavern, Pygmalion, Wyvern, DataCat, Botbooru and RisuRealm, one at a time or all at once, with Popular/Newest, NSFW and "Hide ones I have". Each result shows its site, creator, tokens, and whether you have a card with the same name and creator.
+- **Preview** shows the card's description, first message, greetings and lorebook, and whether it looks like a card in your library.
+- **Import** in one click. Imports can get tags you pick (and optionally the card's own tags). Before importing, the card is compared with your library; if it looks like one you have, Dossier asks, skips it, or imports anyway (your choice).
+- **Paste links:** one link or ID per line from any of those sites, or JanitorAI, JannyAI, AICharacterCards, Perchance or a PNG on an allowed host. JanitorAI/JannyAI links fall back to DataCat's copy when SillyTavern can't get them. JanitorAI/JannyAI search comes later.
+- Needs the **Dossier Cards** server plugin (`plugins/dossier-cards/index.mjs`) and `enableServerPlugins: true` in config.yaml (then a restart). It only fetches from the card sites on its list. Without it, only Chub can be searched.
 
 ### Card versions
 - Save a character card as named versions and switch between them.
@@ -36,7 +55,7 @@ A SillyTavern extension that gives characters and personas their own full-screen
 - **Versions:** different text for the same persona (description, sections, title, position, depth, role, lorebook). The name and picture stay the same.
 - **A version's own name and picture** (Versions → Name and picture). While that version is in use, the persona goes by that name and wears that picture. Useful for a character who starts as one person and turns out to be someone else. (Incarnations from before 3.0.0 became versions like this.)
 - **Sections library** (wand menu or `/sections`): sections saved on their own and edited outside any persona. Copy one into a persona with **From the library…**, or save a persona's section there from its ⋯ menu. Copies are separate.
-- **Muse:** if the Muse extension is installed, its button in the persona editor and the Sections library opens the writing assistant on what you're working on.
+- **Muse:** if the Muse extension is installed, its button in the persona editor and the Sections library opens the writing assistant on what you're working on. A persona that Muse reworked or condensed opens here as unsaved changes in place of the old description; sections you had switched off are kept, and nothing is replaced until you Save.
 - **Galleries** for each persona. Change the persona's picture from the gallery, and the original is kept. A picture can also be used only in the version in use.
 - **Quick persona picker** on the message bar. It lists personas and their versions, with search and keyboard controls (Enter, arrow keys, Esc).
 - Chats remember which persona version they used.
@@ -45,6 +64,13 @@ A SillyTavern extension that gives characters and personas their own full-screen
 - On first start, Dossier copies sections, templates, favourites and galleries from Persona Library.
 - Variants and Additional Descriptions go on a review list. For each one, choose to make it a version that replaces the description, a version that adds to it, a section, or to throw it away.
 - Persona Library's own data in settings is left untouched.
+
+## Recent changes
+
+### 2026-12-26 (after 3.3.0)
+- **Muse can replace a persona's description,** not only add sections to it. This is for Muse 2.0's "condense" and "rework" requests.
+- For developers: `CharacterWorkspace.openPersonaWith(avatar, { sections, core, replace })` has a new option, `replace` (default `false`). With `replace: true`, the sections that are switched on are taken out of the draft before the new ones go in. Switched-off sections stay. `core` sets the main description as before. The result is an unsaved draft. Calls without `replace` work as they did.
+- File changed: `lib/peditor.js` (`openPersonaEditorWith`).
 
 ## Installation
 
