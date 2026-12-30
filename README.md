@@ -39,7 +39,7 @@ The Library's cloud button (Alt+click for SillyTavern's own link box) opens a fu
 - **Preview** shows the card's description, first message, greetings and lorebook, and whether it looks like a card in your library.
 - **Import** in one click. Imports can get tags you pick (and optionally the card's own tags). Before importing, the card is compared with your library; if it looks like one you have, Dossier asks, skips it, or imports anyway (your choice).
 - **Paste links:** one link or ID per line from any of those sites, or JanitorAI, JannyAI, AICharacterCards, Perchance or a PNG on an allowed host. JanitorAI/JannyAI links fall back to DataCat's copy when SillyTavern can't get them. JanitorAI/JannyAI search comes later.
-- Needs the **Dossier Cards** server plugin (`plugins/dossier-cards/index.mjs`) and `enableServerPlugins: true` in config.yaml (then a restart). It only fetches from the card sites on its list. Without it, only Chub can be searched.
+- Needs the **Dossier Cards** server plugin, which comes with Dossier (see [Installation](#dossier-cards-plugin)). Without it, only Chub can be searched, and only links SillyTavern already knows can be imported.
 
 ### Card versions
 - Save a character card as named versions and switch between them.
@@ -67,6 +67,9 @@ The Library's cloud button (Alt+click for SillyTavern's own link box) opens a fu
 
 ## Recent changes
 
+### 2026-12-29 (after 3.3.0)
+- **The Dossier Cards server plugin is now part of Dossier.** Its code is in `server/dossier-cards.mjs`, so it's backed up and updated with the extension. `plugins/dossier-cards/index.mjs` is now only a small loader that starts it. What it does hasn't changed.
+
 ### 2026-12-26 (after 3.3.0)
 - **Muse can replace a persona's description,** not only add sections to it. This is for Muse 2.0's "condense" and "rework" requests.
 - For developers: `CharacterWorkspace.openPersonaWith(avatar, { sections, core, replace })` has a new option, `replace` (default `false`). With `replace: true`, the sections that are switched on are taken out of the draft before the new ones go in. Switched-off sections stay. `core` sets the main description as before. The result is an unsaved draft. Calls without `replace` work as they did.
@@ -82,6 +85,26 @@ The Library's cloud button (Alt+click for SillyTavern's own link box) opens a fu
 3. Reload SillyTavern.
 
 Install only one copy. Two copies of Dossier loaded together will get in each other's way.
+
+### Dossier Cards plugin
+
+Only **Find characters** needs this. Browsers can't read most card sites directly, so this small server plugin fetches them for Dossier. It only fetches from Chub, CharacterTavern, Pygmalion, Wyvern, DataCat, Botbooru and RisuRealm (and the hosts they keep cards and pictures on), and saves nothing to disk.
+
+SillyTavern only starts plugins from its own `plugins` folder, so it needs a one-time setup:
+
+1. In SillyTavern's main folder, make the folder `plugins/dossier-cards`.
+2. Copy `server/plugin-loader/index.mjs` from Dossier's folder into it.
+3. In `config.yaml`, set `enableServerPlugins: true`.
+4. Restart the SillyTavern server (reloading the page isn't enough).
+
+The console says `[dossier-cards] ready` when it's running.
+
+| File | What it is |
+|---|---|
+| `server/dossier-cards.mjs` | The plugin itself. Make changes here. |
+| `server/plugin-loader/index.mjs` | The loader to copy into `plugins/dossier-cards`. It finds Dossier and starts the plugin from there. |
+
+Updating Dossier updates the plugin too; restart the server afterwards. If you remove Dossier, delete `plugins/dossier-cards` as well.
 
 ## Opening Dossier
 
