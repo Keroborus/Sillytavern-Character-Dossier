@@ -23,10 +23,12 @@ import {
 import { initLibrary, updateLibrary, openLibraryOverlay, closeLibrary, isLibraryOverlay } from './lib/library.js';
 import { openQuickEdit } from './lib/quickedit.js';
 import { openFind } from './lib/cardsearch.js';
+import { ALT_BY_BOX, AltRow, readAlternates, storeAlternates, openAlternates, registerAltCommand } from './lib/altfields.js';
 import { initVersions, updateVersionBar } from './lib/versions.js';
 import { adoptFromYggdrasil, libRaw, setLibRaw, ensureCss } from './lib/host.js';
 import { TAG_COLOURS, TAG_STYLES, applyTagClasses, colourStTags } from './lib/tagcolors.js';
 import { editFocus, paint as paintFocus } from './lib/focus.js';
+import { initChatList, separateTmc } from './lib/chatlist.js';
 import { initNativeFilterChips } from './lib/filterchips.js';
 import { initPersonaGallery, foldOldIncarnations } from './lib/pgallery.js';
 import { initPersonaLibrary, openPersonaLibrary, refresh as refreshPersonas, updatePersonaLibrary, close as closePersonaPage, isOpen as personaPageOpen } from './lib/plib.js';
@@ -40,7 +42,7 @@ import { initPicker, setPickerApis, mountButton as mountPersonaPicker } from './
 const MODULE = 'CharacterWorkspace';
 const LOG = '[Dossier]';
 const ctx = () => SillyTavern.getContext();
-const DEFAULTS = { takeover: true, topButton: true, libButton: true, personaButton: true, quickPersona: true, section: 'desc', gallery: {} };
+const DEFAULTS = { takeover: true, topButton: true, libButton: true, personaButton: true, quickPersona: true, chatList: true, section: 'desc', gallery: {} };
 let settings = { ...DEFAULTS };
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -109,16 +111,6 @@ const FIELDS = {
     character_version_textarea: { label: 'Card version', small: true, rows: 1 },
     creator_notes_textarea: { label: "Creator's notes", rows: 10, hint: 'Shown to people browsing the card.' },
 };
-/** Buttons other extensions put beside a field in SillyTavern's panel, borrowed into the field's label row.
- *  Alternate Descriptions ("Alternate Fields") adds one per field: .alt_<saveKey>_button. */
-const FIELD_BUTTONS = {
-    description_textarea: ['.alt_alt_descriptions_button'],
-    personality_textarea: ['.alt_alt_personalities_button'],
-    scenario_pole: ['.alt_alt_scenarios_button'],
-    mes_example_textarea: ['.alt_alt_example_dialogue_button'],
-    system_prompt_textarea: ['.alt_alt_main_prompts_button'],
-    post_history_instructions_textarea: ['.alt_alt_post_history_button'],
-};
 const TEXT_FIELDS = Object.keys(FIELDS).filter(k => !['depth_prompt_depth', 'depth_prompt_role', 'talkativeness_slider'].includes(k));
 
 /* ------------------------------------------------------------------ state */
@@ -136,6 +128,7 @@ const S = {
     section: 'desc',
     greet: 0,            // 0 = main greeting, n = alternate n
     alts: [],
+    altRows: {},         // 3.5.0: text box id → its row of alternates (lib/altfields.js)
     tokens: {},
     find: { term: '', hits: [], at: -1 },
     status: 'saved',
@@ -192,6 +185,9 @@ function addSettingsPanel() {
           ${check('cw-topbutton', settings.topButton, 'The Character Management button (top bar) opens the editor, or the Library when no character is chosen')}
           ${check('cw-libbutton', settings.libButton !== false, 'A Library button in the top bar opens the Library over your chat (browse, quick edit, Find characters)')}
           <small>Hold Alt while clicking to get SillyTavern's own panel. The editor is also in the wand menu, on a button in SillyTavern's panel, and as <code>/charedit</code>. Yggdrasil keeps "Character drawer as cards", "Character panels restyled" and the favourite mark (Customize → Library).</small>
+          <h4>Chat list</h4>
+          ${check('cw-chatlist', settings.chatList !== false, 'Folders, pins, branch families and sorting in SillyTavern\'s chat list (Manage chat files)')}
+          <small id="cw-chatlist-note">${separateTmc() ? 'The separate Too Many Chats extension is on, so Dossier leaves the list to it. Turn that one off or remove it: your folders and pins stay.' : 'Built from Too Many Chats, with the same folders and pins. Archivist shows them too. Changing this takes a reload.'}</small>
           <h4>Personas</h4>
           ${check('cw-personabutton', settings.personaButton !== false, 'The Persona Management button (top bar) opens the Personas page (Alt-click for SillyTavern\'s own)')}
           ${check('cw-quickpersona', settings.quickPersona !== false, 'Quick persona picker on the message bar (personas and their versions)')}
@@ -215,6 +211,10 @@ function addSettingsPanel() {
     div.querySelector('#cw-takeover').addEventListener('change', e => { settings.takeover = e.target.checked; saveSettings(); });
     div.querySelector('#cw-topbutton').addEventListener('change', e => { settings.topButton = e.target.checked; saveSettings(); });
     div.querySelector('#cw-libbutton').addEventListener('change', e => { settings.libButton = e.target.checked; saveSettings(); placeLibButton(); });
+    div.querySelector('#cw-chatlist').addEventListener('change', e => {
+        settings.chatList = e.target.checked; saveSettings();
+        toastr.info('Reload SillyTavern to see the change.', 'Chat list');
+    });
     div.querySelector('#cw-personabutton').addEventListener('change', e => { settings.personaButton = e.target.checked; saveSettings(); });
     div.querySelector('#cw-quickpersona').addEventListener('change', e => { settings.quickPersona = e.target.checked; saveSettings(); mountPersonaPicker(); });
     const reviewN = () => { const n = reviewCount(); div.querySelector('#cw-p-review-n').textContent = n ? `(${n})` : ''; };
@@ -242,6 +242,7 @@ function fieldHtml(id) {
     return `
       <div class="cw-field${f.big ? ' cw-grow' : ''}${f.small ? ' cw-field-small' : ''}" data-field="${id}" ${f.rows ? `style="--cw-rows:${f.rows}"` : ''}>
         <div class="cw-flabel"><label for="${id}">${esc(f.label)}</label>${f.hint ? `<small>${esc(f.hint)}</small>` : ''}${value}${tools}</div>
+        ${ALT_BY_BOX[id] ? `<div class="cw-alt-row" data-alts="${id}"></div>` : ''}
         <div class="cw-slot" data-slot="${id}"></div>
       </div>`;
 }
@@ -419,17 +420,6 @@ export async function openWorkspace(section, { create = false } = {}) {
     const tagList = $id('tagList');
     colourStTags(tagList);
     if (tagList) { tagObserver = new MutationObserver(() => colourStTags(tagList)); tagObserver.observe(tagList, { childList: true }); }
-    for (const [id, sels] of Object.entries(FIELD_BUTTONS)) {
-        const tools = S.shell.querySelector(`[data-field="${id}"] .cw-ftools`);
-        for (const sel of sels) {
-            const btn = document.querySelector(sel);
-            if (!btn || !tools) continue;
-            const slot = document.createElement('span');
-            slot.className = 'cw-borrowed';
-            tools.prepend(slot);
-            move(btn, slot);
-        }
-    }
     if (create) move($id('character_name_pole'), S.shell.querySelector('.cw-name-slot'));
     const ver = create ? null : $id('lrt-ver-editbar');
     if (ver) move(ver, S.shell.querySelector('.cw-ver'));
@@ -446,6 +436,8 @@ export async function openWorkspace(section, { create = false } = {}) {
 
 export function closeWorkspace() {
     if (!S.open) return;
+    flushAlternates();
+    S.altRows = {};
     closeMenu();
     picObserver?.disconnect(); picObserver = null;
     tagObserver?.disconnect(); tagObserver = null;
@@ -474,7 +466,7 @@ function qa(sel) { return S.shell ? [...S.shell.querySelectorAll(sel)] : []; }
 
 function refreshAll() {
     if (!S.open) return;
-    if (S.mode === 'create') { refreshCreate(); return; }
+    if (S.mode === 'create') { refreshCreate(); renderAlternates(); return; }
     const ch = cur();
     if (!ch) return;
     S.avatar = ch.avatar;
@@ -490,11 +482,32 @@ function refreshAll() {
     q('.cw-fav').classList.toggle('is-on', fav);
     q('.cw-fav').setAttribute('aria-pressed', String(fav));
     renderMeta();
+    renderAlternates();
     renderLinks();
     renderStatus();
     renderGreetBar();
     renderRange();
 }
+
+/** 3.5.0: each field's alternates, as tabs above its text box. */
+function renderAlternates() {
+    qa('.cw-alt-row').forEach(host => {
+        const id = host.dataset.alts, key = ALT_BY_BOX[id];
+        if (S.altRows[id]) { S.altRows[id].reload(); return; }
+        const av = () => (S.mode === 'create' ? '' : S.avatar);   // asked each time: a rename changes it
+        const getText = () => fieldVal(id);
+        const setText = v => { const el = $id(id); if (el) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); } };
+        S.altRows[id] = new AltRow({
+            key, host, getText, setText, wait: 400,
+            css: { pill: 'cw-pill', on: 'is-on', add: 'cw-pill-add', tool: 'cw-icon-btn cw-small' },
+            load: () => readAlternates(av(), key),
+            save: v => storeAlternates(av(), key, v),
+            focus: () => $id(id)?.focus({ preventScroll: true }),
+            window: row => openAlternates({ key, avatar: av(), name: nameOf(), getText, setText, onChange: () => row.reload() }),
+        });
+    });
+}
+const flushAlternates = () => Promise.all(Object.values(S.altRows).map(r => r.flush()));
 
 function renderMeta() {
     const ch = cur(); if (!ch) return;
@@ -825,7 +838,11 @@ async function expandEditor(el, title) {
     const ta = document.createElement('textarea');
     ta.className = 'cw-expand-text text_pole';
     ta.value = el.value;
-    ta.addEventListener('input', () => { el.value = ta.value; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    ta.addEventListener('input', () => {
+        el.value = ta.value;
+        S.expanding = true;   // typed by the user, so the lit alternate follows
+        try { el.dispatchEvent(new Event('input', { bubbles: true })); } finally { S.expanding = false; }
+    });
     const wrap = document.createElement('div');
     wrap.className = 'cw-expand';
     wrap.innerHTML = `<h3>${esc(title)}</h3>`;
@@ -1013,6 +1030,7 @@ async function createNow() {
     const before = new Set(ctx().characters.map(c => c.avatar));
     S.status = 'saving'; renderStatus();
     writeAlts();
+    await flushAlternates();
     cancelDebounce(saveCharacterDebounced);
     try { await createOrEditCharacter(); }
     catch (e) { console.error(LOG, e); }
@@ -1046,6 +1064,7 @@ async function saveNow() {
     if (S.mode === 'create') return createNow();
     S.status = 'saving'; renderStatus();
     writeAlts();
+    await flushAlternates();
     cancelDebounce(saveCharacterDebounced);
     try {
         await createOrEditCharacter();
@@ -1147,6 +1166,7 @@ function wire() {
         }
         if (t?.closest?.('.cw-find')) { runFind(t.value.trim()); return; }
         if (t?.classList?.contains('cw-gal-file')) return;
+        if (ALT_BY_BOX[t?.id]) S.altRows[t.id]?.input(e.isTrusted || S.expanding);
         markDirty();
         if (t?.id === 'talkativeness_slider') renderRange();
         recount();
@@ -1395,6 +1415,10 @@ jQuery(() => {
         initVersions();
         initLibrary();
         initNativeFilterChips();
+        // 3.6.0: Too Many Chats, built in; never beside the separate extension
+        if (settings.chatList !== false && !separateTmc()) {
+            try { ensureCss('cw-chatlist-css', 'css/chatlist.css'); initChatList(); } catch (e) { console.error(LOG, 'chat list', e); }
+        }
         ensureCss('cwp-css', 'css/personas.css');
         initPersonaGallery();
         initPersonaEditor();
@@ -1421,6 +1445,8 @@ jQuery(() => {
         if (event_types.APP_READY) (eventSource.once ? eventSource.once(event_types.APP_READY, startPersonas) : eventSource.on(event_types.APP_READY, startPersonas)); else setTimeout(startPersonas, 2000);
         hookEntryPoints();
         registerSlashCommand();
+        // after the other extensions, so the old Alternate Fields extension keeps its own /altfield while it's on
+        if (event_types.APP_READY) eventSource.on(event_types.APP_READY, registerAltCommand); else setTimeout(registerAltCommand, 2000);
         eventSource.on(event_types.CHARACTER_EDITED, onCharacterEdited);
         eventSource.on(event_types.CHAT_CHANGED, onChatChanged);
         if (event_types.CHARACTER_DELETED) eventSource.on(event_types.CHARACTER_DELETED, () => closeWorkspace());

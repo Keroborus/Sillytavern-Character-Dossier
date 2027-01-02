@@ -2,7 +2,7 @@
 
 A SillyTavern extension that gives characters and personas their own full-screen editors, adds a card Library, and lets you keep named versions of character cards and personas.
 
-**Version:** 3.3.0 · **Author:** Keroborus
+**Version:** 3.6.0 · **Author:** Keroborus
 
 > Dossier was called **Character Workspace** before 2.5.0. Its settings are still saved under `CharacterWorkspace`, so updating from an older version keeps everything.
 
@@ -33,6 +33,17 @@ A SillyTavern extension that gives characters and personas their own full-screen
 - **Quick edit:** a card's **Edit** button (here and on the Library page) edits it without opening its chat: description, greetings (add and delete alternates), personality, scenario, examples, character's note, prompts, creator's notes, creator, version and tags. Save with the button or Ctrl+S; closing asks about unsaved changes. Name, picture, versions and lorebook links stay in the full editor ("Full editor" opens it, which opens the chat). The character whose chat is open always goes to the full editor.
 - **Find characters** from anywhere: the wand menu or `/findcards [search]`.
 
+### Chat list (3.6)
+SillyTavern's full chat list ("Manage chat files") with the features of **Too Many Chats**, now built in:
+- **Folders** per card, with colours, and **pins**.
+- **Families:** a chat and its branches together.
+- **Sorting** by when you last used a chat, by last message, name, size or message count.
+- **Select** several to move or delete. Right-click a chat (⋮ on phones) to pin, rename, delete, put it in a folder, or copy or move it to another card.
+- The target button scrolls to the chat you have open.
+- Folders and pins stay with a chat when it's renamed, and with a card when it's renamed.
+- Folders also show in the chat menu of a card's Library details, and in Archivist.
+- If the separate Too Many Chats extension is on, Dossier leaves the list to it. Turn the list off under **Extensions → Dossier → Chat list**.
+
 ### Find characters (3.2)
 The Library's cloud button (Alt+click for SillyTavern's own link box) opens a full page:
 - **Search sites:** Chub, CharacterTavern, Pygmalion, Wyvern, DataCat, Botbooru and RisuRealm, one at a time or all at once, with Popular/Newest, NSFW and "Hide ones I have". Each result shows its site, creator, tokens, and whether you have a card with the same name and creator.
@@ -44,6 +55,16 @@ The Library's cloud button (Alt+click for SillyTavern's own link box) opens a fu
 ### Card versions
 - Save a character card as named versions and switch between them.
 - Optional: each chat remembers its version and switches the card back to it when you open the chat.
+
+### Alternates for one field (3.4, tabs since 3.5)
+- The description, personality, scenario, example dialogue, main prompt and post-history instructions can each have alternates, shown as tabs above the text box, like the greetings (character editor and Quick edit).
+- Click a tab to put that text in the card. The lit tab is the text in the card, and typing changes that alternate too.
+- **+ Alternate** starts a new one from a copy of the text. If the card's text isn't an alternate yet, it shows as **Current text**; it's kept as one when you pick another tab.
+- Rename and delete are beside the tabs. The list button shows them all, with compare.
+- In Quick edit, everything is saved when you press Save.
+- `/altfield field=scenario name="Savior"` switches from a Quick Reply or script (no name: a random one).
+- **Replaces the Alternate Fields extension** (SillyTavern-AlternateDescriptions). Dossier reads and writes the same place in the card (`extensions.alternate_fields`), so everything saved with it is already there and that extension can be removed.
+- Alternates change one field; card versions change the whole card.
 
 ### Personas
 - **Personas page:** one card per persona. Search covers every name its versions use.
@@ -66,6 +87,15 @@ The Library's cloud button (Alt+click for SillyTavern's own link box) opens a fu
 - Persona Library's own data in settings is left untouched.
 
 ## Recent changes
+
+### 3.6.0 (2026-12-30)
+- **Too Many Chats is built in** (`lib/chatlist.js`, `css/chatlist.css`), with the same folders and pins.
+
+### 3.5.0 (2026-12-30)
+- Alternates are tabs above each text box instead of a window behind a button.
+
+### 3.4.0 (2026-12-30)
+- **Alternates** for single fields, in place of the Alternate Fields extension. New file: `lib/altfields.js`.
 
 ### 2026-12-29 (after 3.3.0)
 - **The Dossier Cards server plugin is now part of Dossier.** Its code is in `server/dossier-cards.mjs`, so it's backed up and updated with the extension. `plugins/dossier-cards/index.mjs` is now only a small loader that starts it. What it does hasn't changed.
@@ -123,6 +153,7 @@ Updating Dossier updates the plugin too; restart the server afterwards. If you r
 | Command | Does |
 |---|---|
 | `/charedit [section]` | Opens the current character in the editor. Optional section: `desc`, `greet`, `persona`, `examples`, `note`, `prompts`, `info` |
+| `/altfield field=… [name=…]` | Puts one of a field's alternates in the open character's card |
 | `/personas` | Opens the Personas page |
 | `/personaedit [name]` | Opens a persona in the editor: the one in use, or one by name (or avatar file) |
 
@@ -154,10 +185,16 @@ Under **Extensions → Dossier**:
 
 ## Where data is kept
 
+- Chat folders, pins and last-used times: `extension_settings.chat_folders`, shared with Archivist.
+- Card versions and alternates: in the card itself (`extensions.yggdrasil_versions`, `extensions.alternate_fields`), so they travel with exports.
 - Settings, persona sections and versions: `extension_settings.CharacterWorkspace` in SillyTavern's `settings.json`.
 - Backup copy of persona data: `user/files/cw-personas.json`. Dossier restores it at start-up if it's newer than settings, which protects you from an old browser tab saving over newer changes.
 - Persona galleries: `user/images/persona-<avatar>`.
 - Sections library: `user/files/cw-sections.json`.
+
+## Credits
+
+- The chat list is [Too Many Chats](https://github.com/kristalium/SillyTavern-Too-Many-Chats) 0.17.0 by chaaruze, Kristalium and brucestarkallen, under the MIT licence (`licenses/Too-Many-Chats-LICENSE.txt`).
 
 ## Tips
 

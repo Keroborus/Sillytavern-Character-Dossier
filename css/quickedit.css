@@ -49,3 +49,12 @@ html.cwq-open body { overflow: hidden; }
   .cwq-body { padding: 10px 10px 40px; }
   .cwq-two { grid-template-columns: 1fr; }
 }
+
+/* 3.5.0: a field's alternates, as tabs above its text box (like the greetings) */
+.cwq-altrow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 4px 0 6px; }
+.cwq-altrow .cw-alt-tabs { display: contents; }
+.cwq-altrow .cw-alt-tools { display: flex; flex: none; gap: 4px; }
+.cwq-altrow .cwq-gtab { max-width: min(260px, 100%); overflow: hidden; }
+.cwq-altrow .cwq-gtab > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cwq-gtab-add { border-style: dashed; }
+.cwq-tool { min-height: 28px; padding: 0 8px; font-size: .82em; }

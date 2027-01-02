@@ -90,3 +90,17 @@ html:not(.lrt-on) :is(.lrt-lib, [class^="lrt-ver"], [class*=" lrt-ver"], #lrt-ve
 .lrt-ver-cmp-text del { text-decoration: line-through; background: rgb(220 70 70 / .28); color: inherit; }
 .lrt-ver-cmp-text ins { text-decoration: none; background: rgb(70 190 110 / .28); color: inherit; }
 @media (max-width: 700px) { .lrt-ver-cmp-cols { grid-template-columns: 1fr; } }
+
+/* 3.4.0: alternates for one field (lib/altfields.js) */
+.cw-alts .lrt-ver-item { flex-direction: column; align-items: stretch; gap: 6px; }
+.cw-alts [hidden] { display: none !important; }
+.cw-alt-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cw-alt-head > .cw-alt-title { flex: 1 1 180px; width: auto; min-width: 0; margin: 0; font-weight: 600; }
+.cw-alt-tok { opacity: .7; white-space: nowrap; }
+.cw-alts-text { width: 100%; box-sizing: border-box; min-height: 90px; margin: 0; resize: vertical; line-height: 1.5; }
+.cw-alt-peek {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  width: 100%; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: .88em; line-height: 1.45;
+  text-align: left; opacity: .75; cursor: pointer; overflow-wrap: anywhere;
+}
+.cw-alt-peek:hover { opacity: 1; }

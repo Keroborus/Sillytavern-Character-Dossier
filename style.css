@@ -191,16 +191,12 @@
 .cw-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .cw-grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 
-/* buttons borrowed from other extensions (Alternate Descriptions' "Alt. …"), in the field's label row */
-.cw-borrowed { display: inline-flex; }
-.cw .cw-borrowed .menu_button {
-    display: inline-flex !important; align-items: center; gap: 6px; margin: 0 !important; height: 30px; padding: 0 10px !important;
-    border-radius: 999px !important; border: 1px solid var(--cw-line2) !important; background: var(--cw-surf) !important;
-    color: var(--cw-muted) !important; font-size: 12px !important; font-weight: 500; letter-spacing: 0; text-transform: none;
-    white-space: nowrap; width: auto !important; filter: none !important; opacity: 1 !important;
-}
-.cw .cw-borrowed .menu_button:hover { color: var(--cw-text) !important; border-color: var(--cw-accent) !important; }
-.cw .cw-borrowed .menu_button i { color: var(--cw-accent2); }
+/* 3.5.0: a field's alternates, as tabs above its text box */
+.cw-alt-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cw-alt-tabs { display: contents; }   /* the tools follow the last tab */
+.cw-alt-tools { display: flex; flex: none; gap: 2px; }
+.cw .cw-alt-row .cw-pill { max-width: min(260px, 100%); height: 32px; padding: 0 12px; overflow: hidden; }
+.cw .cw-alt-row .cw-pill > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* greetings */
 .cw-greet-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }

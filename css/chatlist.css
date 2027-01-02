@@ -1,0 +1,1007 @@
+/* Dossier 3.6.0: Too Many Chats' styles (MIT; licenses/Too-Many-Chats-LICENSE.txt), for lib/chatlist.js */
+/**
+ * Too Many Chats - Styles v0.17.0 
+ * ChatGPT-inspired clean layout with SillyTavern theme integration
+ */
+
+/* 
+   Native Chat List Hiding Strategy:
+   We cannot use display:none or height:0 because SillyTavern's virtual scroller
+   needs the container to have dimensions to render items.
+   
+   Solution:
+   1. Give it full viewport size so virtualization renders ALL items (or enough of them).
+   2. Position it absolutely FAR off-screen so it doesn't affect layout.
+   3. Opacity 0 and pointer-events none to be safe.
+
+   v0.16.0 FAIL-SAFE: these rules are gated behind body.tmc-live, which the JS
+   adds ONLY after a proxy render has actually completed (see performSync). If
+   the extension's JS fails to load or errors out first, the class never lands,
+   these rules stay inert, and the user keeps a working native chat list
+   instead of an empty popup with no chat list at all.
+*/
+body.tmc-live #select_chat_popup .select_chat_block_wrapper,
+body.tmc-live #shadow_select_chat_popup .select_chat_block_wrapper,
+body.tmc-live #select_chat_div {
+    position: absolute !important;
+    top: -9999px !important;
+    /* Move far off-screen */
+    left: 0 !important;
+    width: 100vw !important;
+    /* Full width */
+    height: 100vh !important;
+    /* Full height to trigger rendering */
+    min-height: 100vh !important;
+    overflow: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    z-index: -100 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+}
+
+/* ========== POPUP OVERRIDES ========== */
+/* Note: We do NOT override display here - SillyTavern controls when the popup is visible.
+   The extension only styles the popup when it's already visible. */
+#select_chat_popup:not([style*="display: none"]):not([style*="display:none"]),
+#shadow_select_chat_popup:not([style*="display: none"]):not([style*="display:none"]) {
+    /* Only apply layout fixes when popup is visible - do NOT force display */
+    flex-direction: column !important;
+    overflow: hidden !important;
+    position: relative !important;
+    /* Context for absolute children */
+
+    /* Remove any shadow/mask that causes the "halved" blue blur */
+    box-shadow: none !important;
+    mask-image: none !important;
+    -webkit-mask-image: none !important;
+    backdrop-filter: blur(10px) !important;
+}
+
+/* Header layout fix: Search bar + Close button on same row */
+#select_chat_popup #select_chat_search {
+    /* Reduce width to leave room for the X button + gap (10px) */
+    width: calc(100% - 50px) !important;
+    flex: 0 0 auto !important;
+    margin-right: 0 !important;
+}
+
+#select_chat_popup #select_chat_cross {
+    /* Ensure it fits nicely next to search */
+    width: 35px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    margin: 0 !important;
+}
+
+/* ========== NEW FOLDER BUTTON (Header) ========== */
+/* ========== NEW FOLDER BUTTON (Header) ========== */
+/* Updated to work with .menu_button class */
+.tmc_add_btn {
+    display: flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    padding: 5px 10px !important;
+    margin: 0 5px !important;
+    /* Let menu_button handle background/border or default to transparent */
+    /* background: var(--SmartThemeBlurTintColor) !important; */
+    /* border: 1px solid var(--SmartThemeBorderColor) !important; */
+    border-radius: 5px !important;
+    /* 
+    color: var(--SmartThemeBodyColor) !important;
+    */
+    font-size: 13px !important;
+    cursor: pointer !important;
+    white-space: nowrap !important;
+}
+
+.tmc_add_btn:hover {
+    /* Keep hover highlight */
+    background: var(--SmartThemeQuoteColor) !important;
+    border-color: var(--SmartThemeQuoteColor) !important;
+    color: var(--SmartThemeBodyText) !important;
+}
+
+.tmc_add_btn i {
+    font-size: 12px !important;
+}
+
+/* Proxy Root - Scrollable container */
+#tmc_proxy_root {
+    flex: 1 1 auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    /* Critical for flex scrolling */
+    overflow-y: auto !important;
+    width: 100% !important;
+    display: block !important;
+    max-height: calc(100vh - 200px) !important;
+    padding: 4px 0;
+}
+
+/* ========== FOLDER SECTION ========== */
+.tmc_section {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    margin-bottom: 2px;
+    flex-shrink: 0;
+    width: 100%;
+    /* Ensure full width */
+    min-width: 100%;
+}
+
+.tmc_header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 8px;
+    background: transparent;
+    cursor: pointer;
+    user-select: none;
+    font-size: 13px;
+    color: var(--SmartThemeBodyColor);
+    border-radius: 6px;
+    transition: background 0.1s;
+}
+
+.tmc_header:hover {
+    background: var(--SmartThemeBlurTintColor);
+}
+
+.tmc_header_left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+}
+
+.tmc_header_right {
+    display: flex;
+    gap: 4px;
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+
+.tmc_header:hover .tmc_header_right {
+    opacity: 1;
+}
+
+.tmc_toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    color: var(--SmartThemeBodyColor);
+    opacity: 0.5;
+    transition: transform 0.15s;
+}
+
+.tmc_toggle i {
+    font-size: 10px;
+}
+
+.tmc_section[data-collapsed="true"] .tmc_toggle {
+    transform: rotate(-90deg);
+}
+
+.tmc_icon {
+    display: flex;
+    align-items: center;
+    font-size: 14px;
+    opacity: 0.8;
+    color: var(--SmartThemeBodyColor);
+}
+
+.tmc_name {
+    font-weight: 500;
+    color: var(--SmartThemeBodyColor);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tmc_count {
+    font-size: 11px;
+    color: var(--SmartThemeBodyColor);
+    opacity: 0.5;
+    margin-left: 4px;
+}
+
+/* Action buttons */
+.tmc_btn {
+    padding: 4px;
+    font-size: 11px;
+    border-radius: 4px;
+    cursor: pointer;
+    color: var(--SmartThemeBodyColor);
+    opacity: 0.6;
+}
+
+.tmc_btn:hover {
+    opacity: 1;
+    background: var(--SmartThemeBorderColor);
+}
+
+.tmc_del:hover {
+    color: #ff6b6b;
+}
+
+/* ========== CHAT CONTENT ========== */
+.tmc_content {
+    display: flex;
+    flex-direction: column;
+    padding-left: 20px;
+}
+
+/* Chat Item */
+.tmc_proxy_block.select_chat_block {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    padding: 8px 10px !important;
+    margin: 0 0 6px 0 !important;
+    border: 1px solid var(--SmartThemeBorderColor) !important;
+    border-radius: 6px !important;
+    background: transparent !important;
+    cursor: pointer !important;
+    transition: background 0.1s, border-color 0.1s !important;
+    width: 100% !important;
+    min-width: 100% !important;
+    /* Fix halved display */
+    flex: 0 0 100% !important;
+    /* Fix flex shrinking/sharing */
+    box-sizing: border-box !important;
+    white-space: normal !important;
+    position: relative !important;
+}
+
+.tmc_proxy_block.select_chat_block>div:first-child,
+.tmc_proxy_block.select_chat_block .select_chat_block_header {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    gap: 8px !important;
+}
+
+/* Move pencil icon */
+.tmc_proxy_block.select_chat_block .mes_edit,
+.tmc_proxy_block.select_chat_block .select_chat_block_rename,
+.tmc_proxy_block.select_chat_block [class*="rename"],
+.tmc_proxy_block.select_chat_block [class*="edit"]:not(.select_chat_block) {
+    order: 99 !important;
+    margin-left: 4px !important;
+}
+
+.tmc_proxy_block.select_chat_block .select_chat_block_buttons,
+.tmc_proxy_block.select_chat_block .select_chat_block_action {
+    display: flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    margin-left: auto !important;
+    flex-shrink: 0 !important;
+}
+
+.tmc_mobile_menu {
+    display: none;
+    /* Hidden by default on desktop */
+    padding: 8px 12px;
+    cursor: pointer;
+    font-size: 14px;
+    opacity: 0.6;
+    color: var(--SmartThemeBodyColor);
+    margin-left: auto;
+    /* Push to right */
+    align-self: center;
+}
+
+.tmc_mobile_menu:hover {
+    opacity: 1;
+    background: var(--SmartThemeBlurTintColor);
+    border-radius: 4px;
+}
+
+@media screen and (max-width: 768px) {
+    .tmc_mobile_menu {
+        display: block;
+        /* Show on mobile/tablet */
+    }
+}
+
+.tmc_proxy_block.select_chat_block:hover {
+    background: var(--SmartThemeBlurTintColor) !important;
+    border-color: var(--SmartThemeQuoteColor) !important;
+}
+
+.tmc_chat_title {
+    flex: 1;
+    font-size: 13px;
+    color: var(--SmartThemeBodyColor);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+}
+
+.tmc_chat_date {
+    font-size: 11px;
+    color: var(--SmartThemeBodyColor);
+    opacity: 0.5;
+    margin-left: 8px;
+    white-space: nowrap;
+}
+
+/* Pinned Item */
+.tmc_pinned {
+    background: linear-gradient(90deg, var(--SmartThemeBlurTintColor), transparent);
+    border-left: 2px solid var(--SmartThemeQuoteColor) !important;
+}
+
+/* ========== UNCATEGORIZED & RECENT ========== */
+.tmc_uncat {
+    margin-top: 8px;
+    border-top: 1px solid var(--SmartThemeBorderColor);
+    padding-top: 8px;
+}
+
+.tmc_uncat .tmc_header {
+    opacity: 0.7;
+}
+
+.tmc_uncat .tmc_content {
+    padding-left: 8px;
+}
+
+/* ========== CONTEXT MENU ========== */
+.tmc_ctx {
+    position: fixed;
+    background: var(--SmartThemeBlurTintColor);
+    border: 1px solid var(--SmartThemeBorderColor);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    z-index: 20002;
+    min-width: 160px;
+    border-radius: 8px;
+    overflow: hidden;
+    backdrop-filter: blur(10px);
+}
+
+.tmc_ctx_head {
+    padding: 6px 12px;
+    font-size: 10px;
+    color: var(--SmartThemeBodyColor);
+    opacity: 0.6;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid var(--SmartThemeBorderColor);
+}
+
+.tmc_ctx_item {
+    padding: 8px 12px;
+    color: var(--SmartThemeBodyColor);
+    cursor: pointer;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.tmc_ctx_item:hover {
+    background: var(--SmartThemeUpperBarColor);
+}
+
+.tmc_ctx_sep {
+    height: 1px;
+    background: var(--SmartThemeBorderColor);
+    margin: 4px 0;
+}
+
+
+/* ========== SCROLLBAR ========== */
+#tmc_proxy_root::-webkit-scrollbar {
+    width: 6px;
+}
+
+#tmc_proxy_root::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+#tmc_proxy_root::-webkit-scrollbar-thumb {
+    background: var(--SmartThemeBorderColor);
+    border-radius: 3px;
+}
+
+#tmc_proxy_root::-webkit-scrollbar-thumb:hover {
+    background: var(--SmartThemeBodyColor);
+    opacity: 0.5;
+}
+
+/* ========== BULK ACTIONS ========== */
+#tmc_bulk_bar {
+    position: fixed;
+    top: auto !important;
+    /* Prevent it from flying off screen */
+    bottom: 20px !important;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--SmartThemeBlurTintColor);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--SmartThemeBorderColor);
+    padding: 10px 20px;
+    border-radius: 12px;
+    display: flex !important;
+    align-items: center;
+    gap: 15px;
+    z-index: 99999 !important;
+    /* Very high to ensure visibility above popups */
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+    visibility: visible !important;
+    opacity: 1 !important;
+    max-width: 90vw;
+    /* Prevent overflow on small screens */
+    flex-wrap: wrap;
+    /* Allow wrapping if needed */
+    justify-content: center;
+}
+
+/* Mobile Fix for Bulk Bar */
+/* Mobile Fix for Bulk Bar */
+@media screen and (max-width: 480px) {
+    #tmc_bulk_bar {
+        position: fixed !important;
+        inset: auto 0 0 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        transform: none !important;
+        border-radius: 0 !important;
+        gap: 10px !important;
+        padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+        z-index: 2147483647 !important;
+        /* Max z-index */
+        top: auto !important;
+        bottom: 0 !important;
+    }
+}
+
+.tmc_bulk_info {
+    font-weight: bold;
+    color: var(--SmartThemeBodyText);
+}
+
+.tmc_bulk_actions {
+    display: flex;
+    gap: 10px;
+    /* v0.17.0: the bar gained a Copy to card button — let the row wrap on
+       narrow screens instead of overflowing the viewport. */
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+#tmc_bulk_bar button {
+    padding: 6px 14px;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    background: var(--SmartThemeQuoteColor);
+    color: var(--SmartThemeBodyText);
+    font-weight: bold;
+}
+
+#tmc_bulk_bar button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+#tmc_bulk_cancel {
+    background: transparent;
+    border: 1px solid var(--SmartThemeBorderColor) !important;
+}
+
+.tmc_bulk_delete_btn {
+    background: rgba(220, 53, 69, 0.8) !important;
+    color: #fff !important;
+}
+
+.tmc_bulk_delete_btn:hover:not(:disabled) {
+    background: rgba(220, 53, 69, 1) !important;
+}
+
+.tmc_bulk_check {
+    margin-right: 8px;
+    font-size: 1.1em;
+    color: var(--SmartThemeQuoteColor);
+}
+
+.tmc_selected {
+    background: var(--SmartThemeQuoteColor);
+    border-color: var(--SmartThemeQuoteColor) !important;
+}
+
+.tmc_selected * {
+    color: #fff !important;
+    /* Force readable text on selected */
+}
+
+.tmc_bulk_btn {
+    /* Inherits from tmc_add_btn but maybe specific color? */
+}
+
+/* ========== HEADER & SEARCH FIXES ========== */
+[name="selectChatPopupHeader"] {
+    flex-wrap: wrap !important;
+    gap: 4px !important;
+    height: auto !important;
+    padding-bottom: 4px !important;
+    min-height: auto !important;
+    position: relative !important;
+    z-index: 10 !important;
+}
+
+#select_chat_popup input[type="text"],
+#select_chat_popup input[type="search"] {
+    min-width: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    flex: 1 1 auto !important;
+    margin: 4px 0 !important;
+}
+
+.tmc_add_btn,
+#newChatFromManageScreenButton,
+#importChatButton {
+    flex-shrink: 0 !important;
+}
+
+/* ========== MOBILE RESPONSIVE ========== */
+@media screen and (max-width: 768px) {
+
+    #select_chat_popup[style]:not([style*="display: none"]) {
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        width: 100vw !important;
+        height: 100dvh !important;
+        max-width: 100vw !important;
+        max-height: 100dvh !important;
+        min-width: 100vw !important;
+        min-height: 100dvh !important;
+        inset: 0 !important;
+        margin: 0 !important;
+        padding: 10px !important;
+        border-radius: 0 !important;
+        transform: none !important;
+        z-index: 9999 !important;
+
+        display: flex !important;
+        flex-direction: column !important;
+        overflow: hidden !important;
+        overflow: hidden !important;
+        /* Ensure the popup takes full height */
+        height: 100% !important;
+        max-height: 100vh !important;
+
+        /* Remove any shadow/mask that causes the "halved" blue blur */
+        box-shadow: none !important;
+        mask-image: none !important;
+        -webkit-mask-image: none !important;
+        backdrop-filter: blur(10px) !important;
+        /* Keep blur, lose the gradient/shadow */
+    }
+
+
+    #shadow_select_chat_popup[style]:not([style*="display: none"]) {
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        width: 100vw !important;
+        height: 100dvh !important;
+        display: block !important;
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+
+    /* Ensure the proxy root grows to fill the space and scrolls internally */
+    #tmc_proxy_root {
+        flex: 1 1 auto !important;
+        height: auto !important;
+        min-height: 0 !important;
+        /* Critical for flex scrolling */
+        overflow-y: auto !important;
+        width: 100% !important;
+        display: block !important;
+        padding: 8px !important;
+        height: auto !important;
+    }
+
+    .tmc_header {
+        padding: 10px 12px !important;
+        font-size: 14px !important;
+    }
+
+    .tmc_header_right {
+        opacity: 1 !important;
+    }
+
+    .tmc_content {
+        padding-left: 12px !important;
+    }
+
+    .tmc_proxy_block.select_chat_block {
+        padding: 10px 12px !important;
+        margin: 0 0 8px 0 !important;
+    }
+
+    .tmc_proxy_block.select_chat_block .select_chat_block_buttons,
+    .tmc_proxy_block.select_chat_block .select_chat_block_action {
+        flex-wrap: wrap !important;
+        gap: 6px !important;
+    }
+
+    .tmc_btn {
+        padding: 6px !important;
+        font-size: 14px !important;
+    }
+
+    .tmc_icon i,
+    .tmc_toggle i {
+        font-size: 14px !important;
+    }
+
+    .tmc_ctx {
+        min-width: 200px !important;
+        max-width: 280px !important;
+    }
+
+    .tmc_ctx_item {
+        padding: 12px 16px !important;
+        font-size: 14px !important;
+    }
+}
+
+/* Extra small screens (phones in portrait) */
+@media screen and (max-width: 480px) {
+
+    /* Folder Sections */
+    .tmc_section {
+        margin-bottom: 0 !important;
+        border-bottom: 1px solid var(--SmartThemeBorderColor) !important;
+    }
+
+    .tmc_header {
+        padding: 12px 10px !important;
+        /* Comfortable touch target */
+        margin: 0 !important;
+        /* DO NOT set background: transparent - it kills folder colors */
+        /* Folder colors are applied via inline style, preserve them */
+    }
+
+    .tmc_content {
+        padding-left: 0 !important;
+    }
+
+    /* Stack date info below filename on very small screens */
+    .tmc_proxy_block.select_chat_block .select_chat_info {
+        font-size: 11px !important;
+    }
+
+    /* Force full width on EVERYTHING in the list */
+    #tmc_proxy_root * {
+        box-sizing: border-box !important;
+    }
+
+    /* Chat items: preserve borders even on mobile */
+    .tmc_proxy_block.select_chat_block {
+        width: calc(100vw - 20px) !important;
+        max-width: calc(100vw - 20px) !important;
+        margin: 0 0 8px 0 !important;
+        border: 1px solid var(--SmartThemeBorderColor) !important;
+        border-radius: 6px !important;
+        flex: 0 0 auto !important;
+    }
+
+    /* Sections can be full width */
+    .tmc_section {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+    }
+}
+
+/* Folder Drill-Down Styles */
+.tmc_show_more {
+    padding: 10px;
+    text-align: center;
+    cursor: pointer;
+    color: var(--SmartThemeBodyColor);
+    opacity: 0.7;
+    border-top: 1px solid var(--SmartThemeBorderColor);
+    transition: all 0.2s;
+    font-size: 0.9em;
+}
+
+.tmc_show_more:hover {
+    opacity: 1;
+    background: var(--SmartThemeBlurTintColor);
+}
+
+.tmc_back_btn {
+    cursor: pointer;
+    padding: 5px 8px;
+    margin-right: 5px;
+    opacity: 0.7;
+    transition: opacity 0.2s;
+}
+
+.tmc_back_btn:hover {
+    opacity: 1;
+}
+
+.tmc_header.tmc_folder_view_header {
+    background: transparent;
+    border-bottom: 2px solid var(--SmartThemeBorderColor);
+    margin-bottom: 10px;
+
+}
+
+/* ========== v0.7.0: ACTIVE CHAT MARKER ========== */
+.tmc_proxy_block.tmc_active {
+    border-left: 3px solid var(--SmartThemeQuoteColor, #e0a044) !important;
+    background: color-mix(in srgb, var(--SmartThemeQuoteColor, #e0a044) 12%, transparent) !important;
+}
+
+.tmc_active_chip {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 7px;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.4;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-radius: 8px;
+    color: var(--SmartThemeBlurTintColor, #1a1a1a);
+    background: var(--SmartThemeQuoteColor, #e0a044);
+    vertical-align: middle;
+    pointer-events: none;
+}
+
+/* Dot on folder headers containing the open chat (visible while collapsed
+   or when the chat is beyond the 3-item main-view truncation) */
+.tmc_section.tmc_has_active > .tmc_header .tmc_name::after {
+    content: '●';
+    margin-left: 6px;
+    font-size: 9px;
+    color: var(--SmartThemeQuoteColor, #e0a044);
+    vertical-align: middle;
+}
+
+/* ========== v0.8.0: BRANCH CHIP ========== */
+.tmc_branch_chip {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 6px;
+    font-size: 10px;
+    line-height: 1.4;
+    border-radius: 8px;
+    color: var(--SmartThemeBodyColor, #ccc);
+    border: 1px solid color-mix(in srgb, var(--SmartThemeBodyColor, #ccc) 35%, transparent);
+    opacity: 0.75;
+    vertical-align: middle;
+    pointer-events: none;
+    white-space: nowrap;
+}
+
+/* ========== v0.10.0: BRANCH FAMILY VIEW ========== */
+.tmc_section.tmc_family > .tmc_header {
+    border-left: 3px solid color-mix(in srgb, var(--SmartThemeQuoteColor, #e0a044) 55%, transparent);
+    cursor: pointer;
+}
+
+.tmc_section.tmc_family[data-collapsed="true"] > .tmc_header .tmc_toggle i {
+    transform: rotate(-90deg);
+}
+
+/* v0.14.0: every header toggle (Families, Cards, Select) is painted from
+   state by refreshHeaderState, so they all share one treatment. */
+.tmc_add_btn.tmc_toggle_on {
+    background: color-mix(in srgb, var(--SmartThemeQuoteColor, #e0a044) 25%, transparent) !important;
+    box-shadow: inset 0 0 0 1px var(--SmartThemeQuoteColor, #e0a044);
+}
+
+.tmc_add_btn.tmc_btn_muted {
+    opacity: 0.45;
+}
+
+/* ========== v0.11.0: JUMP-TO-OPEN FLASH ========== */
+.tmc_proxy_block.tmc_flash {
+    animation: tmc_flash_kf 1.2s ease-out;
+}
+@keyframes tmc_flash_kf {
+    0%   { box-shadow: inset 0 0 0 2px var(--SmartThemeQuoteColor, #e0a044); }
+    100% { box-shadow: inset 0 0 0 0 transparent; }
+}
+
+/* ========== v0.12.0: CARDS BROWSER + CHARACTER PICKER ========== */
+.tmc_cards_note {
+    padding: 6px 10px;
+    font-size: 11px;
+    opacity: 0.65;
+}
+
+.tmc_card_section > .tmc_header {
+    border-left: 3px solid color-mix(in srgb, var(--SmartThemeBodyColor, #ccc) 30%, transparent);
+}
+
+.tmc_card_chat {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 6px 10px 6px 26px;
+    cursor: pointer;
+    border-radius: 6px;
+}
+.tmc_card_chat:hover {
+    background: color-mix(in srgb, var(--SmartThemeBodyColor, #ccc) 10%, transparent);
+}
+.tmc_card_chat_title {
+    font-size: 13px;
+}
+.tmc_card_chat_preview {
+    font-size: 11px;
+    opacity: 0.55;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tmc_charpicker_filter {
+    background: color-mix(in srgb, var(--SmartThemeBodyColor, #ccc) 8%, transparent);
+    border: 1px solid color-mix(in srgb, var(--SmartThemeBodyColor, #ccc) 25%, transparent);
+    border-radius: 6px;
+    padding: 5px 8px;
+    color: inherit;
+}
+
+/* ========== v0.12.1: MOVE FEEDBACK + ACTIVITY HINT ========== */
+.tmc_ctx_item.tmc_ctx_current {
+    opacity: 0.8;
+    background: color-mix(in srgb, var(--SmartThemeQuoteColor, #e0a044) 12%, transparent);
+}
+
+.tmc_activity_hint {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 6px;
+    font-size: 10px;
+    line-height: 1.4;
+    border-radius: 8px;
+    color: var(--SmartThemeQuoteColor, #e0a044);
+    border: 1px dashed color-mix(in srgb, var(--SmartThemeQuoteColor, #e0a044) 45%, transparent);
+    opacity: 0.85;
+    vertical-align: middle;
+    pointer-events: none;
+    white-space: nowrap;
+}
+
+
+/* ================= v0.14.0 ================= */
+
+/* Search highlight. Required by applyHighlight() — highlighting is built from
+   DOM nodes now, so the styling lives here instead of an inline style
+   attribute. The old inline rule hardcoded `color: #fff` over a pale yellow
+   wash, which was effectively invisible on light themes; this derives entirely
+   from the active SillyTavern theme. */
+.tmc_hl {
+    padding: 0 1px;
+    border-radius: 3px;
+    font-weight: 700;
+    color: var(--SmartThemeQuoteColor, #e0a044);
+    background: color-mix(in srgb, var(--SmartThemeQuoteColor, #e0a044) 20%, transparent);
+    box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--SmartThemeQuoteColor, #e0a044) 55%, transparent);
+}
+
+/* Section headers stay put while their rows scroll under them, so on a long
+   list you can always see which folder / lineage you are inside. Works
+   because #tmc_proxy_root is the scroll container (see getScrollContainer). */
+#tmc_proxy_root .tmc_section > .tmc_header {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    backdrop-filter: blur(6px);
+    background: color-mix(in srgb, var(--SmartThemeBlurTintColor, #1b1b1b) 82%, transparent);
+}
+
+/* The open chat should be findable at a glance without reading any text. */
+.tmc_proxy_block.tmc_active {
+    box-shadow: inset 3px 0 0 var(--SmartThemeQuoteColor, #e0a044);
+}
+
+/* Pinned rows get a quiet left rail rather than relying on the 📌 glyph alone. */
+.tmc_proxy_block.tmc_pinned {
+    box-shadow: inset 2px 0 0 color-mix(in srgb, var(--SmartThemeQuoteColor, #e0a044) 45%, transparent);
+}
+
+.tmc_context_preview {
+    font-style: italic;
+    opacity: 0.9;
+}
+
+/* Row rhythm: the native block template is built for a full-width list, which
+   reads as a dense wall inside a folder tree. */
+#tmc_proxy_root .tmc_proxy_block.select_chat_block {
+    transition: background 120ms ease, box-shadow 120ms ease;
+}
+
+#tmc_proxy_root .tmc_content > .tmc_proxy_block:first-child {
+    margin-top: 3px;
+}
+
+/* Comfortable touch targets on a phone without changing desktop density. */
+@media screen and (max-width: 768px) {
+    #tmc_proxy_root .tmc_header {
+        min-height: 38px;
+    }
+
+    .tmc_ctx_item {
+        min-height: 40px;
+        display: flex;
+        align-items: center;
+    }
+
+    .tmc_mobile_menu {
+        min-width: 34px;
+        min-height: 34px;
+    }
+}
+
+/* Respect the OS reduced-motion preference for the jump flash. */
+@media (prefers-reduced-motion: reduce) {
+    .tmc_proxy_block.tmc_flash {
+        animation: none;
+        box-shadow: inset 0 0 0 2px var(--SmartThemeQuoteColor, #e0a044);
+    }
+}
+
+/* Presentation for two elements that used to carry inline styles from JS. The
+   sentinel needs a real box for the IntersectionObserver to intersect. */
+.tmc_pin_icon {
+    font-size: 12px;
+    margin-right: 5px;
+    opacity: 0.8;
+    vertical-align: middle;
+}
+
+.tmc_sentinel {
+    height: 20px;
+    line-height: 20px;
+    text-align: center;
+    font-size: 12px;
+    opacity: 0.5;
+}
+
+/* ---------- Dossier's own changes ---------- */
+/* an empty box until it's ticked, and a softer mark on the picked chats */
+.tmc_bulk_check {
+    display: inline-flex; align-items: center; justify-content: center; flex: none !important; align-self: flex-start; box-sizing: border-box;
+    width: 16px !important; min-width: 0 !important; max-width: 16px !important; height: 16px; margin: 0 0 4px;
+    border: 2px solid var(--SmartThemeQuoteColor); border-radius: 4px;
+}
+.tmc_bulk_check > * { display: none !important; }   /* icon packs draw the empty square filled in */
+.tmc_selected .tmc_bulk_check { background: var(--SmartThemeQuoteColor); }
+.tmc_selected .tmc_bulk_check::after { content: ''; width: 4px; height: 8px; margin-top: -2px; border: solid #111; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.tmc_proxy_block.tmc_selected { background: color-mix(in srgb, var(--SmartThemeQuoteColor) 24%, transparent) !important; }
+.tmc_proxy_block.tmc_selected * { color: var(--SmartThemeBodyColor) !important; }
+.tmc_proxy_block.tmc_selected .tmc_bulk_check, .tmc_proxy_block.tmc_selected .tmc_bulk_check * { color: var(--SmartThemeQuoteColor) !important; }
+/* the bar's buttons: the theme's text on a quiet background, readable in any theme */
+.tmc_bulk_info { color: var(--SmartThemeBodyColor); }
+#tmc_bulk_bar button:not(.tmc_bulk_delete_btn) {
+    color: var(--SmartThemeBodyColor); border: 1px solid var(--SmartThemeBorderColor);
+    background: color-mix(in srgb, var(--SmartThemeBodyColor) 10%, transparent);
+}
+#tmc_bulk_bar button:not(.tmc_bulk_delete_btn):hover:not(:disabled) { border-color: var(--SmartThemeQuoteColor); }
